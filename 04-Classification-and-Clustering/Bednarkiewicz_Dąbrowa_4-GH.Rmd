@@ -1,0 +1,1001 @@
+---
+title: "Sprawozdanie z listy 4"
+subtitle: "Eksploracja danych"
+author: |+
+        | Katarzyna Bednarkiewicz, Ewelina Dąbrowa  
+date: "`r Sys.Date()`"
+output: 
+  pdf_document:
+    toc: true
+    dev: cairo_pdf
+    fig_caption: yes
+    fig_width: 6.5 
+    fig_height: 5 
+    number_sections: true
+header-includes:
+   - \usepackage[OT4]{polski}
+   - \usepackage[utf8]{inputenc}
+   - \usepackage{graphicx}
+   - \usepackage{float}
+   - \usepackage{makecell}
+fontsize: 12pt 
+lang: pl
+---
+
+    
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(warning = FALSE, message = FALSE, cache =FALSE) 
+knitr::opts_chunk$set(fig.pos = "H", out.extra = "", fig.align = "center")
+    
+library(xtable) # do tworzenia tabel texowych w pdf
+library(arules) # zawiera funkcję discretize() do zadania 1
+library(e1071)  # zawiera funkcję compareMatchedClasses() do zadania 1
+library(rpart) # zawiera funkcję rpart() do zadania 1
+library(rpart.plot) # zawiera funkcję rpart.plot() do zadania 1
+library(ipred) # zawiera funkcję bagging() do zadania 1 
+library(adabag) # zawiera funkcję boosting() do zadania nr 1
+library(randomForest) # zawiera funkcję do zadania 1
+library(clValid) # zawiera funkcję clValid() do zadania 2
+library(cluster) # zawiera funkcję do zadania 2
+library(factoextra) # zawiera funkcję do zadania 2
+```
+    
+\newpage
+
+# Zadanie 1: Zaawansowane metody klasyfikacji (kontynuacja zad.2 z listy nr 3).
+    
+## Podpunkt (a): Rodziny klasyfikatorów/uczenie zespołowe (ang. ensemble learning).
+<!--
+- Zastosuj przynajmniej dwa algorytmy typu ensemble learning 
+  (tzn. takie metody jak bagging, boosting i random forest) 
+  do konstrukcji reguł klasyfikacyjnych oraz zbadaj ich dokładność.
+
+  Czy otrzymujemy istotną redukcję błędu klasyfikacji w porównaniu 
+  do klasyfikatora bazowego (tj. pojedynczego drzewa klasyfikacyjnego)? 
+
+  Czy występują istotne różnice w dokładności klasyfikacji pomiędzy 
+  różnymi metodami konstrukcji klasyfikatorów złożonych?
+-->
+
+Zajmiemy się analizą zaawansowanych metod klasyfikacji na podstawie danych *Glass*. Dane te podzielimy na część treningową oraz testową w proporcji 2:1. Rozpatrzymy trzy z algorytmów typu ensemble learning, tj. bagging, boosting oraz random forest w konstrukcji reguł klasyfikacyjnych oraz zbadamy ich dokładność w porównaniu z dokładnością klasyfikacji dla pojedynczego drzewa.
+Wczytujemy i dołączamy dane *Glass* z pakietu *mlbench*.
+```{r wczytanie_danych, echo = FALSE}
+# wczytanie danych
+library(mlbench)
+data(Glass)
+dane <- Glass
+
+# ustawiamy ziarno generatora
+set.seed(123)
+
+# losowanie podzbiorów
+n <- dim(dane)[1]
+
+# losujemy obiekty do zbioru uczącego i testowego
+learning.set.index <- sample(1:n,2/3*n)
+
+# tworzymy zbiór uczący i testowy na danych oryginalnych
+learning.set <- dane[learning.set.index,]
+test.set    <- dane[-learning.set.index,]
+n.learning <- nrow(learning.set)
+n.test <- nrow(test.set)
+
+# rzeczywiste typy szkła
+real.labels_learn <- learning.set$Type
+real.labels_test <- test.set$Type
+```
+
+Budujemy pojedyncze drzewo klasyfikacyjne.
+```{r pojedyncze_drzewo, echo = FALSE, fig.width = 7.75, fig.height = 6.5, results='asis'}
+# budujemy drzewo klasyfikacyjne
+tree <- rpart(Type~., data=learning.set) #parametry domyślne
+mypredict <- function(object, newdata) predict(object, newdata, type = "class")
+
+# prognozowane klasy
+pred.labels_tree_learn <- mypredict(tree, newdata=learning.set)
+pred.labels_tree_test <- mypredict(tree, newdata=test.set)
+
+confusion.matrix_tree_learn <- table(pred.labels_tree_learn, real.labels_learn) # dla zbioru uczącego
+confusion.matrix_tree_test <- table(pred.labels_tree_test, real.labels_test) # dla zbioru testowego
+
+rownames(confusion.matrix_tree_learn) <- c("pred. 1", "pred. 2", "pred. 3", "pred. 5", "pred. 6", "pred. 7")
+rownames(confusion.matrix_tree_test) <- c("pred. 1", "pred. 2", "pred. 3", "pred. 5", "pred. 6", "pred. 7")
+
+# tworzenie tabeli
+tab_macierz_pomylek_tree_l <- xtable(confusion.matrix_tree_learn, 
+                                    caption="Macierz pomyłek dla pojedynczego drzewa dla zbioru uczącego",
+                                    label="tab.pom.tree.learn")
+print(tab_macierz_pomylek_tree_l, type="latex", table.placement = "H", comment = FALSE, include.rownames = TRUE)
+
+
+tab_macierz_pomylek_tree_t <- xtable(confusion.matrix_tree_test, 
+                                    caption="Macierz pomyłek dla pojedynczego drzewa dla zbioru testowego",
+                                    label="tab.pom.tree.test")
+print(tab_macierz_pomylek_tree_t, type="latex", table.placement = "H", comment = FALSE, include.rownames = TRUE)
+
+# bledy klasyfikacji
+bl_tree_learn <- (n.learning - sum(diag(confusion.matrix_tree_learn))) / n.learning
+bl_tree_test <- (n.test - sum(diag(confusion.matrix_tree_test)))/ n.test
+
+# wykres zbudowanego drzewa
+# par(mar = c(5, 1, 2, 1))
+# rpart.plot(tree, main="Drzewo klasyfikacyjne - dane Glass", cex=.35, clip.right.labs = FALSE, space = 1.5, tweak = 0.95, under = FALSE)
+# par(mar = c(5.1, 4.1, 4.1, 2.1))
+```
+Tabele \ref{tab.pom.tree.learn} oraz \ref{tab.pom.tree.test} przedstawiają macierze pomyłek dla zbioru treningowego i testowego. Prezentują one podział obserwacji na klasy za pomocą algorytmu pojedynczego drzewa oraz ich pierwotną klasę. Z macierzy oraz z błędów
+klasyfikacji wynoszących odpowiednio `r round(bl_tree_learn, 3)` oraz `r round(bl_tree_test, 3)` dla zbioru uczącego oraz testowego (Tabela \ref{tab.bl_klas}) wynika, że dla zbioru treningowego ta metoda poradziła sobie lepiej, tzn. mniej przypadków dopasowała nieprawidłowo. Mimo wszystko błąd jest dalej stosunkowo wysoki.
+
+
+Skonstruujemy teraz reguły klasyfikacyjne na bazie w.w. algorytmów i porównamy ich dokładność. Dla algorytmów bagging i boosting przyjmiemy domyślnie liczbę replikacji wynoszącą 25, a dla random forest przyjmiemy liczbę drzew wynoszącą 150.
+
+```{r bagging, echo = FALSE, results='asis'}
+# wybieramy parametry (minsplit i cp), dla których otrzymujemy drzewa o złożonej strukturze
+btree <- ipred::bagging(Type~., data=learning.set, nbagg=25, minsplit=1, cp=0)
+# btree
+
+# prognozowane klasy
+pred.labels_bag_learn <- predict(btree, newdata=learning.set, type="class")
+pred.labels_bag_test <- predict(btree, newdata=test.set, type="class")
+
+confusion.matrix_bag_learn <- table(pred.labels_bag_learn, real.labels_learn) # dla zbioru uczącego
+confusion.matrix_bag_test <- table(pred.labels_bag_test, real.labels_test) # dla zbioru testowego
+
+rownames(confusion.matrix_bag_learn) <- c("pred. 1", "pred. 2", "pred. 3", "pred. 5", "pred. 6", "pred. 7")
+rownames(confusion.matrix_bag_test) <- c("pred. 1", "pred. 2", "pred. 3", "pred. 5", "pred. 6", "pred. 7")
+
+#tworzenie tabeli
+tab_macierz_pomylek_bag_l <- xtable(confusion.matrix_bag_learn, 
+                                    caption="Macierz pomyłek dla baggingu dla zbioru uczącego",
+                                    label="tab.pom.bag.learn")
+print(tab_macierz_pomylek_bag_l, type="latex", table.placement = "H", comment = FALSE, include.rownames = TRUE)
+
+
+tab_macierz_pomylek_bag_t <- xtable(confusion.matrix_bag_test, 
+                                    caption="Macierz pomyłek dla baggingu dla zbioru testowego",
+                                    label="tab.pom.bag.test")
+print(tab_macierz_pomylek_bag_t, type="latex", table.placement = "H", comment = FALSE, include.rownames = TRUE)
+
+
+# bledy klasyfikacyjne
+bl_bagging_learn <- (n.learning - sum(diag(confusion.matrix_bag_learn))) / n.learning
+bl_bagging_test <- (n.test - sum(diag(confusion.matrix_bag_test)))/ n.test
+
+# Jak liczba replikacji B (parametr nbagg) wpływa na dokładność modelu?
+# B.vector <- c(1, 5, 10, 20, 30, 40, 50, 100)
+# bagging.error.rates <- sapply(B.vector, function(b)  {print(paste0('B=',b)); errorest(Type~., data=Glass, model=ipred::bagging, nbagg=b, estimator="632plus", est.para=control.errorest(nboot = 20), predict = mypredict)$error})
+# plot(B.vector, bagging.error.rates, xlab="B", main="Bagging: error rate vs. B", type="b")
+# grid()
+```
+Tabele \ref{tab.pom.bag.learn} oraz \ref{tab.pom.bag.test} zawierają macierze pomyłek dla algorytmu bagging. Przyglądając się macierzom, możemy zauważyć, że model ten poradził sobie nieco lepiej niż model dla pojedynczego drzewa. Uzyskane błędy klasyfikacyjne wynoszące kolejno `r round(bl_bagging_learn, 3)` oraz `r round(bl_bagging_test, 3)` dla zbiorów treningowego i testowego wskazują na możliwość przeuczenia modelu (Tabela \ref{tab.bl_klas}).
+
+
+```{r boosting, echo =  FALSE, results='asis'}
+boosttree <- adabag::boosting(Type~., data=learning.set, mfinal=25, minsplit=1, cp=0)
+
+# ranking ważności cech (ang. relative importance)
+# barplot(boosttree$importance, main="Relative importance of variables")
+# 
+# boost.pred <- predict(boosttree, Glass)
+# is.factor(boost.pred$class) # uwaga: prognozowane klasy nie są wartościami typu factor
+
+# sprawdzenie dla jakiego parametru nbagg mamy największą dokładność modelu
+mypredict.boosting <- function(object, newdata) {
+  preds <- predict(object, newdata)
+  factor(preds$class, levels = levels(Glass$Type))
+}
+
+# prognozowane klasy
+pred.labels_boost_learn <- mypredict.boosting(boosttree, newdata=learning.set)
+pred.labels_boost_test <- mypredict.boosting(boosttree, newdata=test.set)
+
+confusion.matrix_boost_learn <- table(pred.labels_boost_learn, real.labels_learn) # dla zbioru uczącego
+confusion.matrix_boost_test <- table(pred.labels_boost_test, real.labels_test) # dla zbioru testowego
+
+rownames(confusion.matrix_boost_learn) <- c("pred. 1", "pred. 2", "pred. 3", "pred. 5", "pred. 6", "pred. 7")
+rownames(confusion.matrix_boost_test) <- c("pred. 1", "pred. 2", "pred. 3", "pred. 5", "pred. 6", "pred. 7")
+
+#tworzenie tabeli
+tab_macierz_pomylek_boost_l <- xtable(confusion.matrix_boost_learn, 
+                                    caption="Macierz pomyłek dla boostingu dla zbioru uczącego",
+                                    label="tab.pom.boost.learn")
+print(tab_macierz_pomylek_boost_l, type="latex", table.placement = "H", comment = FALSE, include.rownames = TRUE)
+
+
+tab_macierz_pomylek_boost_t <- xtable(confusion.matrix_boost_test, 
+                                    caption="Macierz pomyłek dla lasu boostingu dla zbioru testowego",
+                                    label="tab.pom.boost.test")
+print(tab_macierz_pomylek_boost_t, type="latex", table.placement = "H", comment = FALSE, include.rownames = TRUE)
+
+
+# bledy klasyfikacyjne
+bl_boosting_learn <- (n.learning - sum(diag(confusion.matrix_boost_learn))) / n.learning
+bl_boosting_test <- (n.test - sum(diag(confusion.matrix_boost_test)))/ n.test
+
+#mypredict.boosting <- function(object, newdata)  as.factor(predict(object, newdata=newdata)$class) 
+
+# boosting.error.rates <- sapply(B.vector, function(b)  {print(paste0('B=',b)); errorest(Type~., data=Glass, model=adabag::boosting, mfinal=b, estimator="632plus", est.para=control.errorest(nboot = 20), predict = mypredict.boosting)$error})
+# plot(B.vector, boosting.error.rates, xlab="B", main="Boosting: error rate vs. B", type="b")
+# grid()
+```
+Tabele \ref{tab.pom.boost.learn} i \ref{tab.pom.boost.test} przedstawiają macierze pomyłek dla algorytmu boosting. W tym przypadku również możemy stwierdzić, że model poradził sobie lepiej z zadanymi danymi niż klasyfikator bazowy. Ponownie możemy podejrzewać, że doszło do overfittingu, na co wskazują także błędy klasyfikacji na poziomie `r round(bl_boosting_learn, 3)` i `r round(bl_boosting_test, 3)` dla zbiorów uczącego i testowego (Tabela \ref{tab.bl_klas}).
+
+
+```{r lasy_losowe, echo = FALSE, results = 'asis'}
+# liczba cech
+p <-  ncol(Glass) - 1
+
+# różne parametry  (ntree - liczba drzew, mtry - liczba wybieranych losowo cech)
+# rf.1 <- randomForest(Type~., data=Glass, ntree=1, mtry=p, importance=TRUE)
+# rf.1 
+
+rf.2 <- randomForest(Type~., data=learning.set, ntree=150, mtry=sqrt(p), importance=TRUE)
+# rf.2
+
+# prognozowane klasy
+pred.labels_rf_learn <- predict(rf.2, newdata=learning.set, type="class")
+pred.labels_rf_test <- predict(rf.2, newdata=test.set, type="class")
+
+confusion.matrix_rf_learn <- table(pred.labels_rf_learn, real.labels_learn) # dla zbioru uczącego
+confusion.matrix_rf_test <- table(pred.labels_rf_test, real.labels_test) # dla zbioru testowego
+
+rownames(confusion.matrix_rf_learn) <- c("pred. 1", "pred. 2", "pred. 3", "pred. 5", "pred. 6", "pred. 7")
+rownames(confusion.matrix_rf_test) <- c("pred. 1", "pred. 2", "pred. 3", "pred. 5", "pred. 6", "pred. 7")
+
+#tworzenie tabeli
+tab_macierz_pomylek_rf_l <- xtable(confusion.matrix_rf_learn, 
+                                    caption="Macierz pomyłek dla lasu losowego dla zbioru uczącego",
+                                    label="tab.pom.rf.learn")
+print(tab_macierz_pomylek_rf_l, type="latex", table.placement = "H", comment = FALSE, include.rownames = TRUE)
+
+
+tab_macierz_pomylek_rf_t <- xtable(confusion.matrix_rf_test, 
+                                    caption="Macierz pomyłek dla lasu losowego dla zbioru testowego",
+                                    label="tab.pom.rf.test")
+print(tab_macierz_pomylek_rf_t, type="latex", table.placement = "H", comment = FALSE, include.rownames = TRUE)
+
+
+# bledy klasyfikacyjne
+bl_random_learn <- (n.learning - sum(diag(confusion.matrix_rf_learn))) / n.learning
+bl_random_test <- (n.test - sum(diag(confusion.matrix_rf_test)))/ n.test
+
+# prognozowane p-stwa a posteriori
+# pred.probs <- predict(rf.2, newdata=Glass, type="prob")
+
+# macierz pomyłek (confusion matrix)  na bazie OOB (Out-Of-Bag), tzn. obserwacji, 
+# które nie były wybierane w danej replikacji
+# rf.2$confusion
+# 
+# # Wykres błędu klasyfikacji
+# plot(rf.2)
+# 
+# # Ranking ważności cech
+# varImpPlot(rf.2,main = "Variable Importance Plot")
+```
+Tabele \ref{tab.pom.rf.learn} oraz \ref{tab.pom.rf.test} prezentują macierze pomyłek dla algorytmu lasu losowego. Przyglądając się im, możemy dostrzec, że model ten dobrze sobie poradził z zadanymi danymi, co potwierdzają również błędy klasyfikacyjne (Tabela \ref{tab.bl_klas}). Dla zbioru treningowego uzyskaliśmy błąd wynoszący `r round(bl_random_learn, 3)`. Dla zbioru testowego otrzymaliśmy zaś błąd wysokości `r round(bl_random_test, 3)`, co w połączeniu z takim wynikiem dla zbioru uczącego może świadczyć o przeuczeniu modelu (overfitting). Nie zmienia to jednak faktu, że skonstruowany model charakteryzuje się większą efektywnością niż model zbudowany dla pojedynczego drzewa.
+
+
+
+```{r dokladnosc, echo = FALSE, results='asis'}
+# error.tree       <- (errorest(Type~., data=Glass, model=rpart, predict=mypredict,
+#                                  estimator="632plus", est.para=control.errorest(nboot = 20)))
+# error.bagging      <- (errorest(Type~., data=Glass, model=ipred::bagging,
+#                                  estimator="632plus", est.para=control.errorest(nboot = 20)))
+# error.boosting     <- (errorest(Type~., data=Glass, model=adabag::boosting, predict=mypredict.boosting,
+#                                  estimator="632plus", est.para=control.errorest(nboot = 20)))
+# error.randomForest <- (errorest(Type~., data=Glass, model=randomForest,
+#                                  estimator="632plus", est.para=control.errorest(nboot = 20)))
+# 
+# 
+# bl_tree <- error.tree$error
+# bl_bagging <- error.bagging$error
+# bl_boosting <- error.boosting$error
+# bl_random <- error.randomForest$error
+# 
+# # Względna redukcja błędu klasyfikacji (w %)
+# redu_bagging <- (bl_tree - bl_bagging)/bl_tree*100        # bagging vs. single tree
+# redu_boosting <- (bl_tree - bl_boosting)/bl_tree*100       # boosting vs. single tree
+# redu_random <- (bl_tree - bl_random)/bl_tree*100   # random forest vs. single tree
+
+
+# Względna redukcja błędu klasyfikacji (w %)
+redu_bagging_learn <- (bl_tree_learn - bl_bagging_learn)/bl_tree_learn*100        # bagging vs. single tree na zb. uczacym
+redu_boosting_learn <- (bl_tree_learn - bl_boosting_learn)/bl_tree_learn*100       # boosting vs. single tree na zb. uczacym
+redu_random_learn <- (bl_tree_learn - bl_random_learn)/bl_tree_learn*100   # random forest vs. single tree na zb. uczacym
+
+redu_bagging_test <- (bl_tree_test - bl_bagging_test)/bl_tree_test*100        # bagging vs. single tree na zb. testowym
+redu_boosting_test <- (bl_tree_test - bl_boosting_test)/bl_tree_test*100       # boosting vs. single tree na zb. testowym
+redu_random_test <- (bl_tree_test - bl_random_test)/bl_tree_test*100   # random forest vs. single tree na zb. testowym
+
+
+# stworzenie ramki danych
+df_bledy_klasyfikacji <- data.frame("Pojedyncze drzewo" = c(bl_tree_learn, bl_tree_test, 0, 0),
+                                    "Bagging" = c(bl_bagging_learn, bl_bagging_test, redu_bagging_learn, redu_bagging_test),
+                                    "Boosting" = c(bl_boosting_learn, bl_boosting_test, redu_boosting_learn, redu_boosting_test), 
+                                    "Random Forest" = c(bl_random_learn, bl_random_test, redu_random_learn, redu_random_test),
+                                    check.names = FALSE)
+
+df_bledy_klasyfikacji <- t(df_bledy_klasyfikacji)
+
+colnames(df_bledy_klasyfikacji) <- c(
+  "\\makecell{Błąd na\\\\zbiorze\\\\uczącym}",
+  "\\makecell{Błąd na\\\\zbiorze\\\\testowym}",
+  "\\makecell{Względna redukcja\\\\błędu dla zbioru\\\\uczącego (\\%)}",
+  "\\makecell{Względna redukcja\\\\błędu dla zbioru\\\\testowego (\\%)}"
+)
+
+# stworzenie tabeli
+tabela_bledow <- xtable(df_bledy_klasyfikacji,
+                        caption = "Tabela zawierająca błędy klasyfikacyjne dla różnych algorytmów klasyfikacji oraz wyrażoną w procentach względną redukcję błędu danego algorytmu względem pojedynczego drzewa na zbiorach treningowym i testowym",
+                        label = "tab.bl_klas",
+                        digits=3)
+print(tabela_bledow, type="latex", table.placement = "H", comment = FALSE, include.rownames = TRUE, sanitize.colnames.function = identity)
+```
+
+Wyniki przedstawione w Tabeli \ref{tab.bl_klas} sugerują, że w przypadku jednego z badanych algorytmów otrzymujemy istotną redukcję błędu klasyfikacyjnego względem klasyfikatora bazowego. Dla baggingu błąd na zbiorze testowym wynosi `r round(bl_bagging_test, 3)`, a jego względna redukcja jest na poziomie `r round(redu_bagging_test, 3)`%. Następuje więc nieznaczna poprawa dokładności. Dla boostingu otrzymujemy błąd równy `r round(bl_boosting_test, 3)`, a jego względna redukcja wynosi `r round(redu_boosting_test, 3)`%. W tym przypadku redukcja błędu jest większa niż dla baggingu. Algorytm lasu losowego wykazuje się najniższym błędem dla zbioru testowego, wynoszącym `r round(bl_random_test, 3)`, co przekłada się na redukcję błędu względem klasyfikatora bazowego na poziomie `r round(redu_random_test, 3)`%. Obserwujemy więc istotne różnice w dokładności klasyfikacji pomiędzy baggingiem, boostingiem, a lasem losowym. Algorytm lasu losowego wykazał się największą dokładnością klasyfikacji zarówno na zbiorze uczącym jak i testowym. Mimo wszystko istnieje podejrzenie, że modele skonstruowane dla ww. algorytmów mogą zbyt silnie dopasowywać się do danych treningowych, co może skutkować obniżoną dokładnością na danych testowych.
+
+\vspace{0.3cm}
+
+
+## Podpunkt (b): Metoda wektorów nośnych (SVM)
+<!-- 
+- Wykorzystując algorytm SVM, zbuduj klasyfikatory dla różnych funkcji jądrowych 
+  (np.jądro liniowe, wielomianowe i radialne) i porównaj ich skuteczność. 
+  Czy i w jakim stopniu wybór funkcji jądrowej oraz wybór parametru kosztu C 
+  wpływa na dokładność metody SVM?
+  
+– Dla jądra radialnego postaraj się „dostroić” jednocześnie parametry γ i C. 
+  Porównaj dokładność klasyfikacji dla modelu z optymalnie wybranymi parametrami
+  oraz modelu skonstruowanego dla domyślnych parametrów. 
+  Czy optymalizacja parametrów pozwoliła na poprawę skuteczności skonstruowanego
+  klasyfikatora?
+-->
+
+Wykorzystując algorytm SVM, budujemy klasyfikatory dla różnych funkcji jądrowych (jądro liniowe, wielomianowe i radialne).
+Zbadamy, jak wybór parametru kosztu $C$ wpływa na dokładność klasyfikacji dla jądra liniowego.
+
+```{r svm, echo=FALSE, results='asis'}
+svm.linear.C0.1 <- svm(Type~., data=learning.set, kernel="linear", cost=.1)
+#summary(svm.linear.C0.1)
+
+svm.linear.C1 <- svm(Type~., data=learning.set, kernel="linear", cost=1)
+#summary(svm.linear.C1)
+
+svm.linear.C10 <- svm(Type~., data=learning.set, kernel="linear", cost=10)
+#summary(svm.linear.C10)
+
+# konstrukcja prognoz i ocena ich dokładności
+pred.svm.lin.c1_learn <- predict(svm.linear.C1, newdata=learning.set)
+pred.svm.lin.c0.1_learn <- predict(svm.linear.C0.1, newdata=learning.set)
+pred.svm.lin.c10_learn <- predict(svm.linear.C10, newdata=learning.set)
+
+pred.svm.lin.c1_test <- predict(svm.linear.C1, newdata=test.set)
+pred.svm.lin.c0.1_test <- predict(svm.linear.C0.1, newdata=test.set)
+pred.svm.lin.c10_test <- predict(svm.linear.C10, newdata=test.set)
+
+
+acc.svm.lin.c1_learn   <- sum(diag(table(pred.svm.lin.c1_learn,real.labels_learn)))/n.learning
+acc.svm.lin.c0.1_learn   <- sum(diag(table(pred.svm.lin.c0.1_learn, real.labels_learn)))/n.learning
+acc.svm.lin.c10_learn   <- sum(diag(table(pred.svm.lin.c10_learn, real.labels_learn)))/n.learning
+
+acc.svm.lin.c1_test   <- sum(diag(table(pred.svm.lin.c1_test,real.labels_test)))/n.test
+acc.svm.lin.c0.1_test   <- sum(diag(table(pred.svm.lin.c0.1_test, real.labels_test)))/n.test
+acc.svm.lin.c10_test   <- sum(diag(table(pred.svm.lin.c10_test, real.labels_test)))/n.test
+
+tabela.porownanie.c <- data.frame(C=c(0.1, 1, 10), 
+                                  "Dokładność na zbiorze uczącym"=round(c(acc.svm.lin.c0.1_learn,
+                                                     acc.svm.lin.c1_learn,
+                                                     acc.svm.lin.c10_learn),3),
+                                  "Dokładność na zbiorze testowym"=round(c(acc.svm.lin.c0.1_test,
+                                                     acc.svm.lin.c1_test,
+                                                     acc.svm.lin.c10_test),3), check.names = FALSE)
+# stworzenie tabeli
+tabela1 <- xtable(tabela.porownanie.c, 
+                    caption = "Porównanie wpływu parametru C",
+                    label = "tab.svm.1", digits = 3)
+print(tabela1, type="latex", table.placement = "H", comment = FALSE, include.rownames = FALSE)
+
+```
+
+Z Tabeli \ref{tab.svm.1} możemy wnioskować, że dla analizowanego zbioru danych wzrost wartości parametru $C$ poprawia skuteczność modelu wykorzystującego liniową funkcję jądrową. Dla $C = 0.1$ model osiągnął stosunkowo niską dokładność również na zbiorze uczącym, co może wskazywać na niedouczenie. Spośród trzech analizowanych wartości najlepszy wynik testowy uzyskano dla $C = 10$.
+
+
+```{r tuning.jadro.lin, echo=FALSE, fig.cap="Błąd walidacji krzyżowej dla różnych wartości parametru C dla jądra liniowego \\label{fig.svm.c}"}
+C.range <- 2^((-4):4)
+
+linear.tune <- tune(svm, Type~., data=learning.set,
+                    kernel="linear", ranges=list(cost=C.range))
+C.linear.best <- linear.tune$best.parameters$cost
+
+#linear.tune
+plot(linear.tune, xlab = "koszt", ylab="błąd klasyfikacji")
+```
+Na Rysunku \ref{fig.svm.c} widzimy, że dla niskich wartości $C$ model z wykorzystaniem liniowej funkcji jądrowej daje wysokie błędy, później zaś następuje gwałtowny spadek. Minimum osiągamy dla $C = `r C.linear.best`$. Następnie występuje wzrost wartości błędu do $C \approxeq 4$, po czym rejestrujemy spadki dla dalszych wartości parametru kosztu.
+
+Teraz porównamy wpływ wyboru funkcji jądrowej na skuteczność metody.
+
+```{r svm.funkcje.jadrowe, echo=FALSE, results='asis'}
+# svm.linear.C0.5 <- svm(Type~., data=learning.set, kernel="linear", cost=0.5)
+svm.poly2  <- svm(Type~., data=learning.set, kernel="polynomial", degree = 2)
+svm.poly4  <- svm(Type~., data=learning.set, kernel="polynomial", degree = 4)
+svm.radial <- svm(Type~., data=learning.set, kernel="radial")
+svm.radial.gamma0.1 <- svm(Type~., data=learning.set, kernel="radial", gamma=0.1)
+svm.radial.gamma1 <- svm(Type~., data=learning.set, kernel="radial", gamma=1)
+
+# prognozy i porównanie dokładności
+# pred.svm.lin.c0.5_learn <- predict(svm.linear.C0.5, newdata=learning.set)
+pred.svm.poly2_learn  <- predict(svm.poly2, newdata=learning.set)
+pred.svm.poly4_learn  <- predict(svm.poly4, newdata=learning.set)
+pred.svm.radial_learn <- predict(svm.radial, newdata=learning.set)
+pred.svm.radial.gamma0.1_learn  <- predict(svm.radial.gamma0.1, newdata=learning.set)
+pred.svm.radial.gamma1_learn <- predict(svm.radial.gamma1, newdata=learning.set)
+
+# pred.svm.lin.c0.5_test <- predict(svm.linear.C0.5, newdata=test.set)
+pred.svm.poly2_test  <- predict(svm.poly2, newdata=test.set)
+pred.svm.poly4_test  <- predict(svm.poly4, newdata=test.set)
+pred.svm.radial_test <- predict(svm.radial, newdata=test.set)
+pred.svm.radial.gamma0.1_test  <- predict(svm.radial.gamma0.1, newdata=test.set)
+pred.svm.radial.gamma1_test <- predict(svm.radial.gamma1, newdata=test.set)
+
+
+
+# acc.svm.lin.c0.5_learn    <- sum(diag(table(pred.svm.lin.c0.5_learn, real.labels_learn)))/n.learning
+acc.svm.lin.c10_learn    <- sum(diag(table(pred.svm.lin.c10_learn, real.labels_learn)))/n.learning
+acc.svm.poly2_learn  <- sum(diag(table(pred.svm.poly2_learn, real.labels_learn)))/n.learning
+acc.svm.poly4_learn  <- sum(diag(table(pred.svm.poly4_learn, real.labels_learn)))/n.learning
+acc.svm.radial_learn <- sum(diag(table(pred.svm.radial_learn, real.labels_learn)))/n.learning
+acc.svm.radial.gamma0.1_learn <- sum(diag(table(pred.svm.radial.gamma0.1_learn, real.labels_learn)))/n.learning
+acc.svm.radial.gamma1_learn <- sum(diag(table(pred.svm.radial.gamma1_learn, real.labels_learn)))/n.learning
+
+# acc.svm.lin.c0.5_test    <- sum(diag(table(pred.svm.lin.c0.5_test, real.labels_test)))/n.test
+acc.svm.lin.c10_test    <- sum(diag(table(pred.svm.lin.c10_test, real.labels_test)))/n.test
+acc.svm.poly2_test  <- sum(diag(table(pred.svm.poly2_test, real.labels_test)))/n.test
+acc.svm.poly4_test  <- sum(diag(table(pred.svm.poly4_test, real.labels_test)))/n.test
+acc.svm.radial_test <- sum(diag(table(pred.svm.radial_test, real.labels_test)))/n.test
+acc.svm.radial.gamma0.1_test <- sum(diag(table(pred.svm.radial.gamma0.1_test, real.labels_test)))/n.test
+acc.svm.radial.gamma1_test <- sum(diag(table(pred.svm.radial.gamma1_test, real.labels_test)))/n.test
+
+wyniki <- data.frame("Jądro"=c("Liniowe C = 10", "Wielomianowe d = 2", "Wielomianowe d = 4", "Radialne gamma = 1/9", "Radialne gamma = 0.1", "Radialne gamma = 1"),
+  "Dokładność dla zbioru uczącego" = round(c(acc.svm.lin.c10_learn, acc.svm.poly2_learn, acc.svm.poly4_learn, acc.svm.radial_learn,
+                       acc.svm.radial.gamma0.1_learn, acc.svm.radial.gamma1_learn), 3),
+  "Dokładność dla zbioru testowego" = round(c(acc.svm.lin.c10_test, acc.svm.poly2_test, acc.svm.poly4_test, acc.svm.radial_test,
+                       acc.svm.radial.gamma0.1_test, acc.svm.radial.gamma1_test), 3), check.names = FALSE)
+
+tabela2 <- xtable(wyniki, caption = "Porównanie funkcji jądrowych SVM", label = "tab.svm.2", digits = 3)
+print(tabela2, type = "latex", table.placement = "H", comment = FALSE, include.rownames = FALSE)
+```
+
+Tabela \ref{tab.svm.2} przedstawia dokładność metody SVM dla różnych funkcji jądrowych z różnie dobranymi paramterami na zbiorach treningowym i testowym. Parametr kosztu dla funkcji jądrowych poza jądrem liniowym przyjmuje domyślną wartość wynoszącą 1.
+Na podstawie tych wyników widzimy, że najwyższą skuteczność na zbiorze testowym osiągamy dla jądra liniowego z parametrem $C = 10$. Równie dobre wyniki daje jądro radialne z domyślną wartością parametru $\gamma$, wynoszącą dla tego zbioru danych 1/9. Możemy zaobserwować, że wraz ze wzrostem parametru $\gamma$ dokładność maleje na zbiorze testowym. W połączeniu z informacjami o dokładności na zbiorze uczącym, możemy wnioskować, że dla jądra radialnego z parametrem $\gamma = 1$ prawdopodobnie dochodzi do overfittingu modelu. Jądro wielomianowe osiągnęło najniższe wyniki, a zwiększenie stopnia wielomianu jeszcze bardziej zmniejszyło dokładność.
+
+
+
+Teraz dla jądra radialnego spróbujemy dobrać optymalne parametry $\gamma$ i $C$. 
+
+
+```{r tuning.jadro.gauss, echo=FALSE, fig.cap="Wpływ parametru gamma oraz C na błąd klasyfikacji \\label{fig.svm.gamma.c}"}
+# Jądro gaussowskie (optymalizujemy C i gamma)
+gamma.range <- 2^((-8):4)
+radial.tune <- tune(svm, Type~., data=learning.set,
+                    kernel="radial",
+                    ranges=list(cost=C.range, gamma=gamma.range))
+
+#print(radial.tune)
+#plot(radial.tune, transform.x=log, transform.y=log )
+plot(radial.tune, transform.x=log, transform.y=log, color.palette = topo.colors, xlab="koszt (skala log)", ylab="gamma (skala log)")
+#plot(radial.tune, type="perspective")
+
+
+# Dopasowujemy końcowy model dla optymalnych parametrów
+C.best <- radial.tune$best.parameters[["cost"]]
+gamma.best <- radial.tune$best.parameters[["gamma"]]
+
+svm.radial.tuned <- svm(Type~.,
+                        data=learning.set, kernel="radial",
+                        cost=C.best, gamma=gamma.best)
+#summary(svm.radial.tuned)
+
+
+# Prognozowanie na bazie optymalnego modelu
+pred.svm.radial.tuned_learn <- predict(svm.radial.tuned, newdata=learning.set)
+pred.svm.radial.tuned_test <- predict(svm.radial.tuned, newdata=test.set)
+
+acc.svm.radial.tuned_learn <- sum(diag(table(pred.svm.radial.tuned_learn, real.labels_learn)))/n.learning
+acc.svm.radial.tuned_test <- sum(diag(table(pred.svm.radial.tuned_test, real.labels_test)))/n.test
+```
+
+
+Na Rysunku \ref{fig.svm.gamma.c} widzimy jak dobór parametrów $C$ oraz $\gamma$ wpływa na błąd klasyfikacji. Dla niskich wartości $C$ błąd jest bardzo duży, lecz wraz ze zwiększaniem wartości tego parametru, ów błąd zmniejsza się znacząco, o ile dobór parametru $\gamma$  będzie optymalny. Zbyt wysokie (ponad 2) lub zbyt niskie wartości $\gamma$ powodują, że błąd dalej utrzymuje się na wysokim poziomie.
+Najlepszą skuteczność modelu osiągamy zatem dla wartości $C$ z przedziału od około 0 do 2,5 (w skali log) (ok. 1 do 13 w skali rzeczywistej), a $\gamma$ w okolicach od -3.5 do -1 (w skali log) (od ok. 0.03 do 0.37 w skali rzeczywistej).
+
+W wyniku strojenia wyznaczyliśmy optymalne wartości parametrów: $C = `r C.best`$, $\gamma$ = `r round(gamma.best, 3)`. Model z "dostrojonymi" parametrami osiągnął skuteczność `r round(acc.svm.radial.tuned_test,3)` dla zbioru testowego, podczas gdy z domyślnymi parametrami dawał skuteczność równą `r round(acc.svm.radial_test,3)`. Optymalizacja parametrów pozwoliła nam zwiększyć dokładność klasyfikacji.
+
+\vspace{0.3cm}
+
+## Podpunkt (c): Porównanie skuteczności metod
+<!--
+- Porównując wyniki uzyskane w podpunktach a) i b), postaraj się rozstrzygnąć, 
+  która z rozważanych metod wykazała najlepszą skuteczność.
+-->
+
+```{r wielka_tabela_dokladnosci_porowananie, echo = FALSE, results = 'asis'}
+# tworzenie ramki danych
+df_porowananie <- data.frame("Metoda" = c("Pojedyncze drzewo", "Bagging", "Boosting", "Random Forest", "SVM", "SVM", "SVM", "SVM"),
+                             "Typ jądra" = c("-", "-", "-", "-", "Liniowe", "Wielomianowe", "Radialne", "Radialne"),
+                             "Dobrane parametry" = c("domyślne", "nbagg = 25", "mfinal = 25", "ntree = 150", "C = 10", "C = 1, d = 2", "C = 1, gamma = 1/9", paste0("C = ", C.best,", gamma = ", round(gamma.best, 3))),
+                             "Dokładność" = round(c(1-bl_tree_test, 1-bl_bagging_test, 1-bl_boosting_test, 1-bl_random_test, acc.svm.lin.c10_test, acc.svm.poly2_test, acc.svm.radial_test, acc.svm.radial.tuned_test), 3), check.names = FALSE)
+
+# tworzenie tabeli
+tabela_porownawcza <- xtable(df_porowananie,
+                             caption = "Tabela porównująca dokładność klasyfikacji dla różnych algorytmów na zbiorze testowym",
+                             label = "tab.dokl_klas_por",
+                             digits=3)
+print(tabela_porownawcza, type="latex", table.placement = "H", comment = FALSE, include.rownames = FALSE)
+```
+Tabela nr \ref{tab.dokl_klas_por} prezentuje porównanie dokładności dla rozważanych algorytmów na zbiorze testowym. Uwzględniliśmy w niej różne wartości parametrów, w celu ustalenia, która z rozważanych metod wykazała się najlepszą skutecznością. Wynika z niej, że najlepiej wypadła metoda lasu losowego, która osiągnęła najwyższą skuteczność, wynoszącą `r round(1-bl_random_test, 3)`. Bardzo dobrym wynikiem charakteryzuje się także metoda SVM dla jądra liniowego z parametrem $C = 10$, której dokładność jest na poziomie `r round(acc.svm.lin.c10_test, 3)`. Równie satysfakcjonującym wynikiem cechuje się metoda boostingu, której dokładność wynosi `r round(1-bl_boosting_test, 3)`. Warto wspomnieć także o zadowalającym wyniku uzyskanym dla metody bagging, której skuteczność jest równa `r round(1-bl_bagging_test, 3)`. Skuteczność ta jest jednak zdecydowanie niższa niż ta osiągnięta przez najlepszą metodę (różnica około `r round((-bl_random_test + bl_bagging_test)*100, 1)` punktów procentowych). Pozostałe metody osiągnęły niższą dokładność na zbiorze testowym niż pojedyncze drzewo.
+
+
+
+
+
+
+\vspace{1cm}
+
+# Zadanie 2: Analiza skupień – algorytmy grupujące i hierarchiczne.
+    
+## Podpunkt (a): Wybór i przygotowanie danych.
+<!--
+– Do analizy wybieramy jeden ze zbiorów wymienionych w zad.2/lista 3. 
+  Uwaga: Można wybrać ten sam albo inny zbiór niż w przypadku porównywnania 
+  metod klasyfikacji.
+
+– Aby ułatwić wizualizację wyników, w przypadku „większych” danych losujemy 
+  podzbiór   zawierający 200 rekordów (wierszy).
+  
+– Przed zastosowaniem metod analizy skupień usuwamy zmienną grupującą 
+  zawierającą etykietki klas (grup). Zmienna ta powinna być jednak później 
+  wykorzystana do oceny jakości grupowania (→ zewnętrzne wskaźniki walidacyjne).
+  
+– Postaraj się rozstrzygnąć, czy konieczne będzie zastosowanie standaryzacji 
+  przed wyznaczeniem macierzy odległości/odmienności.
+-->
+
+
+Do analizy ponownie wybieramy dane *Glass*, które pochodzą z pakietu *mlbench*. Zbiór tych danych zawiera informacje o składzie chemicznym różnych rodzajów szkła. Dane te zostały uzyskane na podstawie kryminalistycznych badań powypadkowych. Został on udostępniony przez Friendricha Leischa pod koniec lat 90. XX wieku.
+
+Losujemy podzbiór zawierający 200 rekordów oraz usuwamy zmienną grupującą *Type*.
+W przypadku tych danych przed wyznaczeniem macierzy odległości/odmienności konieczne będzie zastosowanie standaryzacji.
+
+
+```{r dane.2, echo=FALSE, fig.cap="Podział na skupiska metodą k-means"}
+library(mlbench)
+data(Glass)
+dane <- Glass
+n <- nrow(dane)
+ind <- sample(1:n, 200)
+
+dane_subset <- dane[ind, ]
+etykietki.rzeczywiste <- dane_subset$Type
+dane_analiza <- dane_subset[, -ncol(dane_subset)]
+standaryzowane <- scale(dane_analiza)
+```
+\vspace{0.3cm}
+
+## Podpunkt (b): Wizualizacja wyników grupowania.
+<!--
+Przyjmując liczbę skupień K równą rzeczywistej liczbie klas:
+
+– Zilustruj otrzymane wyniki (podział na skupienia) na wykresach rozrzutu, zaznaczając (np.
+  różnymi kolorami) przynależność do poszczególnych skupisk. Dodatkowo, uzupełnij wykresy
+  o informacje nt. rzeczywistej przynależności obiektów do grup/klas (np. różne kolory mogą
+  oznaczać różne skupienia, a różne symbole – przynależność do klas).
+  
+    ∗ Wskazówka 1: Aby przedstawić dane na dwuwymiarowym wykresie rozproszenia, 
+                   można wykorzystać odpowiednią metodę redukcji wymiaru 
+                   (np. PCA lub MDS).
+
+    ∗ Wskazówka 2: W przypadku algorytmu hierarchicznego, aby otrzymać partycję 
+                   dla ustalonej liczby skupień K można wykorzystać funkcję 
+                   cutree().
+                   
+– W przypadku metody hierarchicznej porównaj dendrogramy otrzymane dla 
+  różnych metod łączenia skupień (ang. linkage methods) 
+  
+  Dla chętnych: można zastosować także odpowiednie kolorowanie liści 
+  dendrogramów, zgodnie z rzeczywistą przynależnością obiektów do klas.
+  
+– Co można powiedzieć o podstawowych własnościach otrzymanych skupień 
+  (np. jednorodność/zwartość, separacja itp.)?
+  
+– Czy i w jakim stopniu otrzymany podział na klastry zgadza się z rzeczywistą 
+  przynależnością obiektów do klas?
+-->
+
+
+
+
+<!-- Przeprowadzamy podział na skupienia algorytmem k-średnich (k-means), przyjmując liczbę skupień $K$ równą rzeczywistej liczbie klas występujących w danych. -->
+
+```{r k-means, echo=FALSE, fig.cap="Podział na skupiska metodą k-means \\label{fig.kmeans}", fig.height = 4.85}
+K <- length(unique(etykietki.rzeczywiste))
+# kmeans.k <- kmeans(standaryzowane, centers=K,iter.max=10, nstart=10)
+# etykietki.kmeans <- kmeans.k$cluster
+# 
+# # Wizualizacja na bazie PCA (analiza składowych głównych)
+# fviz_cluster(kmeans.k, standaryzowane)
+# #fviz_cluster(kmeans.k, standaryzowane, ellipse.type="euclid", repel = TRUE)
+```
+
+<!-- Na Rysunku \ref{fig.kmeans} przedstawiono podział obiektów na skupiska uzyskany za pomocą algorytmu k-means. Do wizualizacji wykorzystujemy metodę PCA. Możemy zauważyć, że skupisko dla 4 klasy jest wyraźnie odseparowane od reszty, tworząc zwarty punkt po lewej stronie. Dobrą separacją oraz zwartością charakteryzuje się także klaster nr 1. Skupisko 6, pomimo częściowego nakładania się z klastrem 2, również jest całkiem dobrze oddzielone. Pozostałe skupiska (2, 3, 5) natomiast dość mocno nakładają się na siebie oraz są mniej jednorodne. -->
+
+
+
+Przeprowadzamy podział na skupienia algorytmem Pam, przyjmując liczbę skupień $K$ równą rzeczywistej liczbie klas występujących w danych.
+```{r pam, echo = FALSE, fig.cap="Podział na skupiska metodą Pam \\label{fig.pamm}", fig.height = 4.85}
+pam_opt <- pam(standaryzowane, k = K)
+Glass_etyk_pam <- dane_subset
+Glass_etyk_pam$cluster <- factor(pam_opt$clustering)
+
+# Wizualizacja na bazie PCA (analiza składowych głównych)
+fviz_cluster(pam_opt, standaryzowane)
+```
+Na Rysunku \ref{fig.pamm} przedstawiono podział obiektów na skupiska uzyskany za pomocą algorytmu Pam. Do wizualizacji wykorzystujemy metodę PCA. Możemy zauważyć, że skupisko dla 6 klastra jest wyraźnie odseparowane od reszty, tworząc zwarty punkt po lewej stronie. Dobrą separacją oraz zwartością charakteryzuje się także klaster nr 5. Skupisko 1, pomimo częściowego nakładania się z klastrem 3, również jest całkiem dobrze oddzielone. Pozostałe skupiska (2, 3, 4) natomiast dość mocno nakładają się na siebie oraz są mniej jednorodne.
+
+
+Teraz przyjrzyjmy się dendrogramom dla analizowanych podejść hierarchicznych dla algorytmu Agnes.
+```{r agnes1, echo=FALSE, fig.cap="Dendrogram dla metody Average linkage \\label{fig.dendrogramy1}", fig.width=15, fig.height=8, out.width='100%'}
+glass.diss <- daisy(standaryzowane)
+mac.niepodob <- as.matrix(glass.diss)
+
+### Trzy metody łączenia klastrów (ang. linkage method)
+agnes.avg <- agnes(glass.diss, diss = TRUE, method = "average")
+agn.avg <- cutree(agnes.avg, k = K)
+
+agnes.single <- agnes(glass.diss, diss = TRUE, method = "single")
+agn.sing <- cutree(agnes.single, k = K)
+
+agnes.complete <- agnes(glass.diss, diss = TRUE, method = "complete")
+agn.com <- cutree(agnes.complete, k = K)
+
+### Wizualizacja (dendrogram, clustering tree)
+par(mar = c(1, 2, 2, 2))
+plot(agnes.avg, which.plots = 2, main = "Average linkage", cex=0.5)
+```
+
+Na Rysunku \ref{fig.dendrogramy1} widzimy dendrogram dla metody Average linkage. Drzewo grupuje obiekty ze zbioru danych na skupiska, lecz wydziela kilka odseparowanych pojedynczych gałęzi. Po prawej stronie wykresu są widoczne obserwacje odstające.
+
+
+```{r agnes2, echo=FALSE, fig.cap="Dendrogram dla metody Single linkage \\label{fig.dendrogramy2}", fig.width=15, fig.height=7.25, out.width='100%'}
+par(mar = c(1, 2, 2, 2))
+plot(agnes.single, which.plots = 2, main = "Single linkage", cex=0.5)
+```
+Na Rysunku \ref{fig.dendrogramy2} widzimy dendrogram dla metody Single linkage.
+Metoda ta słabo radzi sobie z wydzieleniem odseparowanych skupień i wyraźnie widoczne są pojedyncze obserwacje odstające. Dendrogram powstały dla tej metody jest najniższy.
+
+```{r agnes3, echo=FALSE, fig.cap="Dendrogram dla metody Complete linkage \\label{fig.dendrogramy3}", fig.width=15, fig.height=7.25, out.width='100%'}
+par(mar = c(1, 2, 2, 2))
+plot(agnes.complete, which.plots = 2, main = "Complete linkage", cex=0.5)
+```
+
+Na Rysunku \ref{fig.dendrogramy3} przedstawiono dendrogram dla metody Complete linkage. Ta metoda tworzy wyraźniejsze, bardziej zwarte i odseparowane grupy, jednak po prawej stronie wykresu nadal widzimy obserwacje odstające. Dendrogram dla tej metody jest najwyższy w porównaniu do innych analizowanych podejść.
+
+
+\vspace{0.3cm}
+
+
+## Podpunkt (c): Ocena jakości grupowania. Wybór optymalnej liczby skupień i porównanie metod.
+<!--
+Dla ustalonego zakresu liczby skupień (K ∈ {2, 3, . . . , K.max}) wykonaj 
+poniższe kroki:
+
+– wskaźniki wewnętrzne: Wykorzystaj średnią wartość indeksu silhouette 
+  do porównania wyników otrzymanych dla różnych algorytmów analizy skupień 
+  (np. algorytmy PAM i AGNES) oraz różnej liczby skupień K.
+  
+– wskaźniki zewnętrzne: Wykorzystaj wybraną miarę zgodności dwóch partycji 
+  (np. funkcja matchClasses(){e1071}) do porównania wyników grupowania 
+  z rzeczywistą przynależnością do klas.
+  
+Na podstawie otrzymanych wyników spróbuj rozstrzygnąć, który algorytm lepiej 
+poradził sobie z grupowaniem danych oraz jaka liczba klastrów jest optymalna.
+-->
+
+
+```{r wskazniki_wewnetrzne, echo = FALSE, results = 'asis', fig.cap = "Wykres przedstawiający średnią wartość indeksu Silhouette dla algorytmów Pam i Agnes dla różnej liczby skupisk \\label{fig.wew}", fig.height = 4.25}
+# wskazujemy algorytmy analizy skupień, które będą porównane
+metody <- c("pam", "agnes")
+
+# zakres dla liczby skupień
+K.zakres <- 2:6
+
+internal.validation <- clValid(standaryzowane, nClust=K.zakres, clMethods=metody, validation="internal")
+
+# wyciągamy macierz miar i wybieramy tylko Silhouette
+tabela_silhouette <- measures(internal.validation)["Silhouette", , ]
+# print(tabela_silhouette)
+
+# wyciągamy optymalne wyniki dla Silhouette
+optymalne <- optimalScores(internal.validation)
+najlepsze <- optymalne[rownames(optymalne) == "Silhouette", ]
+najlepsze_k <- najlepsze$Clusters
+
+# tworzenie ramki danych
+df_silhouette <- data.frame(K = rownames(tabela_silhouette),
+                            tabela_silhouette,
+                            row.names = NULL)
+
+# tworzenie tabeli
+wew <- xtable(df_silhouette, 
+              caption = "Średnie wartości indeksu Silhouette dla różnej ilości skupisk dla algorytmów Pam i Agnes",
+              label = "tab.wew",
+              digits=3)
+print(wew, type="latex", table.placement = "H", comment = FALSE, include.rownames = FALSE)
+
+# wykres
+plot(internal.validation, measures = "Silhouette", legend = FALSE, lwd=2, main = "Średnia wartość indeksu Silhouette dla różnej liczby skupień")
+legend("topright", clusterMethods(internal.validation), col=1:2, lty=1:2, pch=paste(1:2))
+```
+
+Tabela \ref{tab.wew} oraz Rysunek \ref{fig.wew} przedstawiają średnią wartość indeksu Silhouette dla różnej ilości skupisk dla algorytmów Pam i Agnes. Wynika z nich, że lepszym podziałem na klastry pod względem zwartości i ich separacji przestrzennej charakteryzuje się algorytm Agnes (wyższe wartości wskaźnika). Dla Pam możemy zauważyć, że od $K = 3$ wartości wskaźnika zaczynają rosnąć, podczas gdy dla Agnes wartości wraz ze wzrostem liczby skupisk maleją.
+Najwyższą wartość wynoszącą `r round(najlepsze$Score, 3)` wskaźnik osiąga dla $K = `r najlepsze_k`$ dla algorytmu Agnes.
+
+
+```{r wskazniki_zewnetrzne, echo = FALSE, results = 'asis', fig.cap = "Wykres przedstawiający wartość wskaźnika zewnętrznego dla algorytmów Pam i Agnes dla różnej liczby klastrów \\label{fig.zew}", fig.height = 4.25}
+wyniki_zew <- data.frame()
+
+# funkcja licząca czystosc
+zgodnosc <- function(cluster, klasa) {
+  tab <- table(cluster, klasa)
+  sum(apply(tab, 1, max)) / sum(tab)
+}
+
+for (K in K.zakres) {
+  
+  pam_wynik <- pam(standaryzowane, k = K)
+  pam_cl <- pam_wynik$clustering
+  
+  pam_acc <- zgodnosc(pam_cl, etykietki.rzeczywiste)
+  
+  wyniki_zew <- rbind(wyniki_zew, data.frame(
+    metoda = "PAM",
+    K = K,
+    zgodność = pam_acc
+  ))
+  
+  
+  agnes_wynik <- agnes(standaryzowane)
+  agnes_cl <- cutree(as.hclust(agnes_wynik), k = K)
+  
+  agnes_acc <- zgodnosc(agnes_cl, etykietki.rzeczywiste)
+  
+  wyniki_zew <- rbind(wyniki_zew, data.frame(
+    metoda = "AGNES",
+    K = K,
+    zgodność = agnes_acc
+  ))
+}
+
+# wyniki_zew
+
+naj <-  wyniki_zew[which.max(wyniki_zew$zgodność), ]
+naj_z <- naj$zgodność
+naj_k <- naj$K
+
+# tworzenie tabeli 
+zew <- xtable(wyniki_zew, 
+              caption = "Wskaźniki zewnętrzne dla różnej ilości skupisk dla algorytmów Pam i Agnes",
+              label = "tab.zew",
+              digits=3)
+print(zew, type="latex", table.placement = "H", comment = FALSE, include.rownames = FALSE)
+
+# wykresik
+pam <- subset(wyniki_zew, metoda == "PAM")
+agnes <- subset(wyniki_zew, metoda == "AGNES")
+
+matplot(pam$K,
+        cbind(pam$zgodność, agnes$zgodność),
+        type = "b",
+        lty = 1:2,
+        pch = 1:2,
+        lwd = 2,
+        xlab = "Liczba skupień",
+        ylab = "Zgodność z klasami",
+        main = "Wartość wskaźnika zewnętrznego dla różnej liczby skupień")
+
+legend("topleft",
+       legend = c("PAM", "AGNES"),
+       col = 1:2,
+       lty = 1:2,
+       pch = 1:2,
+       lwd = 2)
+```
+
+
+Tabela \ref{tab.zew} oraz Rysunek \ref{fig.zew} prezentują wartości wskaźnika czystości przyporządkowania obiektów do odpowiednich klastrów dla algorytmów Pam i Agnes dla różnej liczby skupisk. Możemy z nich wywnioskować, że z przyporządkowywaniem lepiej radzi sobie algorytm Pam. Dla dowolnej liczby skupisk cechuje się on znacznie wyższą wartością tego wskaźnika niż algorytm Agnes. Dla Agnes wartości wskaźnika nieznacznie rosną wraz ze wzrostem liczby klastrów, zaś dla Pam odnotowujemy znacznie bardziej zauważalny wzrost, który osiąga kulminacyjną wartość `r naj_z` dla liczby skupisk $K = `r naj_k`$
+
+
+Na podstawie otrzymanych wyników dla wskaźnika Silhouette oraz wskaźnika zgodności nie jest możliwe, aby zdecydować, który algorytm poradził sobie lepiej. Według wskaźnika Silhouette lepiej poradził sobie algorytm Agnes, ale dla wskaźnika zgodności jest przeciwnie.
+W związku z tym nie można jednoznacznie wskazać lepszej metody wyłącznie na podstawie tych dwóch miar. Aby dokonać bardziej wiarygodnej oceny, należałoby uwzględnić większą liczbę wskaźników jakości grupowania. Nie można także jednoznacznie wskazać jednej, optymalnej liczby skupień na podstawie analizowanych miar.
+
+\vspace{0.5cm}
+
+
+
+## Podpunkt (d): Interpretacja wyników grupowania – charakterystyki skupień.
+<!--
+– Wykorzystując wnioski z poprzedniego punktu, wyznacz podział na skupienia 
+  dla optymalnej liczby skupień K.
+
+– Analizując podstawowe charakterystyki poszczególnych cech, zbadaj czym 
+  wyróżniają się obiekty należące do danego skupienia (np. dla obiektów 
+  należących do poszczególnych skupień można wyznaczyć średnie wartości cech, 
+  porównać wykresy pudełkowe itp.).
+  
+– W przypadku metody PAM sprawdź także, które obiekty są medoidami 
+  (reprezentantami skupień) i co je wyróżnia.
+-->
+
+W związku z brakiem możliwości jednoznacznego wskazania lepszego algorytmu przeprowadzimy interpretację dla obu rozważanych metod. 
+
+Zaczniemy od wyznaczenia podziału na skupienia dla optymalnej liczby klas $K$ dla algorytmu Agnes.
+```{r podzial_na_skupienia_agnes, echo = FALSE}
+agnes_opt <- agnes(standaryzowane)
+
+podzial_agnes <- cutree(as.hclust(agnes_opt), k = 2)
+Glass_etyk <- dane_subset[,-10]
+Glass_etyk$cluster <- factor(podzial_agnes)
+```
+
+```{r podstawowe_char_agnes, echo = FALSE, results='asis', fig.height=8.25, fig.cap = "Wykresy pudełkowe dla poszczególnych cech dla optymalnej liczby skupień dla algorytmu Agnes \\label{fig.agnes}"}
+# wyznaczenie srednich wartosci dla poszczegolnych cech
+sr_wart_agnes <- aggregate(.~cluster, data = Glass_etyk, mean)
+colnames(sr_wart_agnes)[1] <- "Skupienie"
+
+# tworzenie tabelki 
+tab_agnes_mean <- xtable(sr_wart_agnes, 
+                    caption = "Średnie wartości cech dla poszczególnych skupień dla algorytmu Agnes",
+                    label = "tab.mean.agnes",
+                    digits=3)
+print(tab_agnes_mean, type="latex", table.placement = "H", comment = FALSE, include.rownames = FALSE)
+
+# wyznaczenie odchyleń standardowych dla poszczegolnych cech
+od_stand_agnes <- aggregate(.~cluster, data = Glass_etyk, sd)
+colnames(od_stand_agnes)[1] <- "Skupienie"
+
+# tworzenie tabelki 
+tab_agnes_sd <- xtable(od_stand_agnes, 
+                    caption = "Odchylenie standardowe cech dla poszczególnych skupień dla algorytmu Agnes",
+                    label = "tab.sd.agnes",
+                    digits=3)
+print(tab_agnes_sd, type="latex", table.placement = "H", comment = FALSE, include.rownames = FALSE)
+
+
+# boxploty
+par(mfrow=c(3,3))
+par(mar=c(4.5,2,2,1.5))
+boxplot(RI ~ cluster, data = Glass_etyk, main="RI", col=rainbow(2), xlab="Skupienie")
+boxplot(Na ~ cluster, data = Glass_etyk, main="Na", col=rainbow(2), xlab="Skupienie")
+boxplot(Mg ~ cluster, data = Glass_etyk, main="Mg", col=rainbow(2), xlab="Skupienie")
+boxplot(Al ~ cluster, data = Glass_etyk, main="Al", col=rainbow(2), xlab="Skupienie")
+boxplot(Si ~ cluster, data = Glass_etyk, main="Si", col=rainbow(2), xlab="Skupienie")
+boxplot(K ~ cluster, data = Glass_etyk, main="K", col=rainbow(2), xlab="Skupienie")
+boxplot(Ca ~ cluster, data = Glass_etyk, main="Ca", col=rainbow(2), xlab="Skupienie")
+boxplot(Ba ~ cluster, data = Glass_etyk, main="Ba", col=rainbow(2), xlab="Skupienie")
+boxplot(Fe ~ cluster, data = Glass_etyk, main="Fe", col=rainbow(2), xlab="Skupienie")
+par(mar=c(5.1, 4.1, 4.1, 2.1))
+par(mfrow=c(1,1))
+```
+
+```{r PCA_agnes, echo = FALSE, fig.cap = "Podział na skupiska metodą Agnes \\label{fig.agnes.pca}"}
+# Wizualizacja na bazie PCA (analiza składowych głównych)
+fviz_cluster(list(data=standaryzowane, cluster = podzial_agnes))
+```
+Tabele \ref{tab.mean.agnes} i \ref{tab.sd.agnes} oraz Rysunek \ref{fig.agnes} przedstawiają podstawowe charakterystyki poszczególnych cech przy podziale obserwacji za pomocą algorytmu Agnes dla liczby skupień $K = 2$. Rysunek \ref{fig.agnes.pca} prezentuje ten podział, zwizualizowany przy użyciu metody PCA. Obiekty należące do pierwszego skupienia charakteryzują się zdecydowanie szerszym zakresem przyjmowanych wartości dla każdej z cech, co potwierdzają zaprezentowane wykresy oraz zanotowane odchylenia standardowe. Świadczy to o mniejszej zwartości tego skupiska. Obiekty te od obserwacji należących do skupiska nr 2 odróżnia także wyższa średnia wartość cechy *Mg*, oraz zdecydowanie niższe średnie wartości dla zmiennych *Al* i *K*, co świadczy o stosunkowo dobrej separacji tych klas. Obiekty należące do drugiego skupiska zaś cechują się zerowym odchyleniem standardowym dla większości cech (poza *Na*, *Al*, *Si*, *Ca*), co wskazuje na wysoką jednorodność tego klastra (należy jednak uwzględnić niewielką liczebność tego skupienia, która również wpływa na bardzo małe wartości odchyleń standardowych). Wyciągnięte wnioski potwierdza wykres podziału. 
+
+\newpage
+
+Przeprowadzamy analogiczną analizę dla algorytmu Pam dla $K = 6$.
+```{r podzial_na_skupienia_pam, echo = FALSE}
+pam_opt <- pam(standaryzowane, k = 6)
+
+Glass_etyk_pam <- dane_subset[,-10]
+Glass_etyk_pam$cluster <- factor(pam_opt$clustering)
+```
+
+```{r podstawowe_char_pam, echo = FALSE, results='asis', fig.height=8, fig.cap = "Wykresy pudełkowe dla poszczególnych cech dla optymalnej liczby skupień dla algorytmu Pam \\label{fig.pam}"}
+# boxploty
+par(mfrow=c(3,3))
+par(mar=c(4.5,2,2,1.5))
+boxplot(RI ~ cluster, data = Glass_etyk_pam, main="RI", col=rainbow(6), xlab="Skupienie")
+boxplot(Na ~ cluster, data = Glass_etyk_pam, main="Na", col=rainbow(6), xlab="Skupienie")
+boxplot(Mg ~ cluster, data = Glass_etyk_pam, main="Mg", col=rainbow(6), xlab="Skupienie")
+boxplot(Al ~ cluster, data = Glass_etyk_pam, main="Al", col=rainbow(6), xlab="Skupienie")
+boxplot(Si ~ cluster, data = Glass_etyk_pam, main="Si", col=rainbow(6), xlab="Skupienie")
+boxplot(K ~ cluster, data = Glass_etyk_pam, main="K", col=rainbow(6), xlab="Skupienie")
+boxplot(Ca ~ cluster, data = Glass_etyk_pam, main="Ca", col=rainbow(6), xlab="Skupienie")
+boxplot(Ba ~ cluster, data = Glass_etyk_pam, main="Ba", col=rainbow(6), xlab="Skupienie")
+boxplot(Fe ~ cluster, data = Glass_etyk_pam, main="Fe", col=rainbow(6), xlab="Skupienie")
+par(mar=c(5.1, 4.1, 4.1, 2.1))
+par(mfrow=c(1,1))
+
+
+# wyznaczenie srednich wartosci dla poszczegolnych cech
+sr_wart_pam <- aggregate(.~cluster, data = Glass_etyk_pam, mean)
+colnames(sr_wart_pam)[1] <- "Skupienie"
+
+# tworzenie tabelki 
+tab_pam_mean <- xtable(sr_wart_pam, 
+                    caption = "Średnie wartości cech dla poszczególnych skupień dla algorytmu Pam",
+                    label = "tab.mean.pam",
+                    digits=3)
+print(tab_pam_mean, type="latex", table.placement = "H", comment = FALSE, include.rownames = FALSE)
+
+# wyznaczenie odchyleń standardowych dla poszczegolnych cech
+od_stand_pam <- aggregate(.~cluster, data = Glass_etyk_pam, sd)
+colnames(od_stand_pam)[1] <- "Skupienie"
+
+# tworzenie tabelki 
+tab_pam_sd <- xtable(od_stand_pam, 
+                    caption = "Odchylenie standardowe cech dla poszczególnych skupień dla algorytmu Pam",
+                    label = "tab.sd.pam",
+                    digits=3)
+print(tab_pam_sd, type="latex", table.placement = "H", comment = FALSE, include.rownames = FALSE)
+```
+
+
+```{r PCA_pam, echo = FALSE, results='asis', fig.cap = "Podział na skupiska metodą Pam \\label{fig.pam.pca}", fig.height = 4.5}
+# Wizualizacja na bazie PCA (analiza składowych głównych)
+p <-  fviz_cluster(pam_opt, standaryzowane)
+
+# współrzędne punktów użyte przez fviz_cluster
+wspolrzedne <- p$data
+
+# medoidy to odpowiednie wiersze tych współrzędnych
+medoidy_pca <- wspolrzedne[pam_opt$id.med, ]
+
+p +
+  geom_point(
+    data = medoidy_pca,
+    aes(x = x, y = y),
+    inherit.aes = FALSE,
+    shape = 18,
+    size = 2,
+    colour = "black"
+  )
+```
+
+Tabelki \ref{tab.mean.pam} oraz \ref{tab.sd.pam} jak i Rysunek \ref{fig.pam} prezentują podstawowe charakterystyki cech przy podziale obiektów za pomocą algorytmu Pam dla $K = 6$. Możemy z nich wywnioskować, że na ogół najmniejszą zwartością cechuje się skupienie nr 4, a tuż po nim skupienie nr 5. Największą jednorodnością zaś charakteryzuje się skupisko nr 6. Klasy na ogół nie są dobrze odseparowane. Możemy zauważyć, że w znacznej większości wykresy pudełkowe nachodzą się na siebie. Jedynym stosunkowo dobrze odseparowanym klastrem jest klaster nr 6. Rysunek \ref{fig.pam.pca} prezentujący podział, został zwizualizowany przy użyciu metody PCA i potwierdza wyciągnięte wnioski.
+
+
+Przyjrzyjmy się teraz medoidom poszczególnych skupisk.
+```{r medoidy, echo = FALSE, results='asis'}
+# medoidy
+medoidy.nazwy <- pam_opt$id.med
+medoidy <- dane_subset[medoidy.nazwy,-10]
+
+
+# tworzenie ramki danych
+medoidy.df <- data.frame(
+  "\\makecell{Skupienie}" = seq_len(nrow(medoidy)),
+  "\\makecell{Numer\\\\obserwacji}" = rownames(medoidy),
+  medoidy,
+  row.names = NULL,
+  check.names = FALSE
+)
+
+
+# tworzenie tabeli
+medoidy_tab <- xtable(medoidy.df, 
+                      caption = "Medoidy oraz ich wartości dla poszczególnych cech dla algorytmu Pam",
+                      label = "tab.med.pam",
+                      digits=3)
+print(medoidy_tab, type="latex", table.placement = "H", comment = FALSE, include.rownames = FALSE, sanitize.colnames.function = identity, size="\\small")
+```
+
+Z Tabeli \ref{tab.med.pam} wynika, że medoidami dla kolejnych skupień są obserwacje o numerach: `r rownames(medoidy)`. Czarne romby zaznaczone na Rysunku \ref{fig.pam.pca} oznaczają te medoidy. Zostały one wybrane na podstawie odległości w pełnej przestrzeni standaryzowanych cech. Na dwuwymiarowym wykresie PCA znajdują się one w najbardziej zagęszczonych częściach danych skupisk, jednakże nie muszą one leżeć dokładnie w ich geometrycznych środkach. Analiza wartości cech medoidów wskazuje na wyraźne różnice w zawartości poszczególnych pierwiastków chemicznych pomiędzy reprezentowanymi skupieniami. Na przykład medoid dla dobrze odseparowanego klastra 6 cechuje się znacznie wyższą zawartością potasu oraz aluminium, zaś medoid dla skupienia 5 wyróżnia się najniższą zawartością potasu i najwyższą zawartością sodu, krzemu oraz baru. Wartości cech medoidów są zbliżone do średnich wartości odpowiadających im skupień, co potwierdza, że stanowią one reprezentatywnych przedstawicieli poszczególnych klastrów.
+
+
+
+
+
+
