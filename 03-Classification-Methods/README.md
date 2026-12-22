@@ -38,3 +38,4 @@ Skuteczność klasyfikatorów oceniono za pomocą:
 ## Narzędzia i technologie
 - R
 - R Markdown
+- LaTeX
