@@ -26,3 +26,4 @@ Dane te zawierają informacje o klientach firmy telekomunikacyjnej - m.in. dane 
 ## Narzędzia i technologie
 - R
 - R Markdown
+- LaTeX
