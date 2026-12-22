@@ -1,5 +1,5 @@
 ## Opis projektu
-Projekt przedstawia porównanie nienadzorowanych metod dyskretyzacji cech ciągłych oraz zastosowanie wybranych technik redukcji wymiaru – analizy składowych głównych (PCA) i skalowania wielowymiarowego (MDS). Analiza obejmuje ocenę wpływu doboru cech i metod przedziałowania na separację klas, identyfikację głównych wymiarów różnicujących jakość życia w miastach oraz dwuwymiarowe odwzorowanie podobieństwa obserwacji w danych mieszanych.
+Projekt przedstawia porównanie nienadzorowanych metod dyskretyzacji cech ciągłych oraz zastosowanie wybranych technik redukcji wymiaru - analizy składowych głównych (PCA) i skalowania wielowymiarowego (MDS). Analiza obejmuje ocenę wpływu doboru cech i metod przedziałowania na separację klas, identyfikację głównych wymiarów różnicujących jakość życia w miastach oraz dwuwymiarowe odwzorowanie podobieństwa obserwacji w danych mieszanych.
 
 Głównym celem było porównanie skuteczności metod dyskretyzacji, określenie optymalnej liczby składowych głównych oraz interpretacja zależności i skupisk uzyskanych po redukcji wymiaru. Projekt zrealizowano w ramach zajęć akademickich, a raport końcowy przygotowano w R Markdown.
 
@@ -33,9 +33,10 @@ Zastosowano i porównano cztery metody przedziałowania:
 
 ### Redukcja wymiaru
 Do analizy i wizualizacji danych wielowymiarowych wykorzystano:
-- analizę składowych głównych (PCA) – w tym ocenę rozrzutu składowych, ładunków, wariancji skumulowanej, macierzy korelacji oraz dwuwykresu,
+- analizę składowych głównych (PCA) - w tym ocenę rozrzutu składowych, ładunków, wariancji skumulowanej, macierzy korelacji oraz dwuwykresu,
 - klasyczne skalowanie wielowymiarowe (MDS) z odległością Gowera dla danych mieszanych oraz ocenę jakości odwzorowania za pomocą wskaźnika STRESS i diagramu Sheparda.
 
 ## Narzędzia i technologie
 - R 
 - R Markdown
+- LaTeX
