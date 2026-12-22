@@ -170,7 +170,7 @@ par(mfrow=c(2,2))
 par(mar = c(4, 4, 3.5, 2))
 plot(Sepal.Length, y, col=kolory[Species], pch=15, main="Wykres rozrzutu dla zmiennej \nSepal.Length", xlab="Długość działki kielicha")
 plot(Sepal.Width, y, col=kolory[Species], pch=15, main="Wykres rozrzutu dla zmiennej \nSepal.Width", xlab="Szerokość działki kielicha")
-plot(Petal.Length, y, col=kolory[Species], pch=15, main="Wykres rozrzutu dla zmiennej \nPetal.Width", xlab="Długość płatków")
+plot(Petal.Length, y, col=kolory[Species], pch=15, main="Wykres rozrzutu dla zmiennej \nPetal.Length", xlab="Długość płatków")
 plot(Petal.Width, y, col=kolory[Species], pch=15, main="Wykres rozrzutu dla zmiennej \nPetal.Width", xlab="Szerokość płatków")
 par(mar = c(5, 4, 4, 2) + 0.1)
 par(mfrow=c(1,1))
@@ -284,7 +284,7 @@ czest_SW <- discretize(Sepal.Width, breaks=3)
 # tworzenie wykresow
 par(mfrow=c(2,1))
 par(mar = c(4, 4, 2, 2))
-hist(Sepal.Width, breaks=10, col="lemonchiffon", main="Metoda: equal frequency discretizaion", xlab="")
+hist(Sepal.Width, breaks=10, col="lemonchiffon", main="Metoda: equal frequency discretization", xlab="")
 przedz_czest_SW <- attributes(czest_SW)$"discretized:breaks"
 abline(v=przedz_czest_SW, col="red", lwd=3)
 
@@ -447,7 +447,7 @@ print(xtab_gr_kont_1, type="latex", table.placement = "H", comment=FALSE, saniti
 wsp_zgod_3.1 <- compareMatchedClasses(Species, gr_PW, method="rowmax")$diag
 ```
 
-Na Rysunku nr \ref{fig.gr.1} znajdują się histogram oraz wykres rozrzutu z podziałem na gatunki irysów dla zmiennej \textbf{Petal.Width}. Zgodnie z wcześniejszymi obserwacjami rozkłady poszczególnych gatunków są mocno zróżnicowane, dzięki czemu jesteśmy w stanie łatwo pogrupować obserwacje i przypisać je do odpowiednich dla nich gatunków. Dla dyskretyzaji opartej na algorytmie grupowania również potwierdza to współczynnik zgodności, wynoszący `r round(wsp_zgod_3.1, 2)` (Tabela nr \ref{tab.zgod.1}). Tabela kontyngencji nr \ref{tab.gr.kont.1} pokazuje, że również dla tej metody przedział `r przedzialy_1[1]` obejmuje wyłącznie gatunek setosa, zaś pozostałe przedziały z niewielkim błędem (`r zle_dopasowane` obserwacji poza dominującą klasą) oddzielają gatunek versicolor od virginica.
+Na Rysunku nr \ref{fig.gr.1} znajdują się histogram oraz wykres rozrzutu z podziałem na gatunki irysów dla zmiennej \textbf{Petal.Width}. Zgodnie z wcześniejszymi obserwacjami rozkłady poszczególnych gatunków są mocno zróżnicowane, dzięki czemu jesteśmy w stanie łatwo pogrupować obserwacje i przypisać je do odpowiednich dla nich gatunków. Dla dyskretyzacji opartej na algorytmie grupowania również potwierdza to współczynnik zgodności, wynoszący `r round(wsp_zgod_3.1, 2)` (Tabela nr \ref{tab.zgod.1}). Tabela kontyngencji nr \ref{tab.gr.kont.1} pokazuje, że również dla tej metody przedział `r przedzialy_1[1]` obejmuje wyłącznie gatunek setosa, zaś pozostałe przedziały z niewielkim błędem (`r zle_dopasowane` obserwacji poza dominującą klasą) oddzielają gatunek versicolor od virginica.
 
 
 ``` {r dyskretyzacja_alg_gr_2, echo=FALSE, fig.cap="Histogram oraz wykres rozrzutu dla zmiennej Sepal.Width z przedziałami wyznaczonymi metodą opartą na algorytmie grupowania \\label{fig.gr.2}", fig.width=7, fig.height=5.25}
@@ -537,7 +537,7 @@ print(xtab_uz_kont_1, type="latex", table.placement = "H", comment=FALSE, saniti
 wsp_zgod_4.1 <- compareMatchedClasses(Species, uz_PW, method="rowmax")$diag
 ```
 
-Na Rysunku nr \ref{fig.uz.1} znajdują się histogram oraz wykres rozrzutu z podziałem na gatunki irysów dla zmiennej \textbf{Petal.Width}. Tak jak w poprzednich przypadkach również tutaj rozkłady dla poszczególnych gatunków są mocno zróżnicowane, więc jesteśmy w stanie łatwo pogrupować obserwacje. Dla tej metody dyskretyzaji również tę obserwację potwierdza współczynnik zgodności, wynoszący `r round(wsp_zgod_4.1, 2)` (Tabela nr \ref{tab.zgod.1}). Tabela kontyngencji nr \ref{tab.uz.kont.1} także cieszy się bardzo dokładną separację gatunków - przedział [0.75, 1.65) o nazwie "small" obejmuje wyłącznie gatunek setosa, zaś pozostałe przedziały również, tak jak w poprzednich metodach, z niewielkim błędem (6 obserwacji poza dominującą klasą) oddzielają gatunek versicolor od virginica.
+Na Rysunku nr \ref{fig.uz.1} znajdują się histogram oraz wykres rozrzutu z podziałem na gatunki irysów dla zmiennej \textbf{Petal.Width}. Tak jak w poprzednich przypadkach również tutaj rozkłady dla poszczególnych gatunków są mocno zróżnicowane, więc jesteśmy w stanie łatwo pogrupować obserwacje. Dla tej metody dyskretyzacji również tę obserwację potwierdza współczynnik zgodności, wynoszący `r round(wsp_zgod_4.1, 2)` (Tabela nr \ref{tab.zgod.1}). Tabela kontyngencji nr \ref{tab.uz.kont.1} także cieszy się bardzo dokładną separacją gatunków - przedział [0.75, 1.65) o nazwie "medium" obejmuje wyłącznie gatunek setosa, zaś pozostałe przedziały również, tak jak w poprzednich metodach, z niewielkim błędem (6 obserwacji poza dominującą klasą) oddzielają gatunek versicolor od virginica.
 
 
 ``` {r dyskretyzacja_przedz_uz_2, echo=FALSE, fig.cap="Histogram oraz wykres rozrzutu dla zmiennej Sepal.Width z przedziałami zadanymi przez użytkownika \\label{fig.uz.2}", fig.width=7, fig.height=4.75}
@@ -594,7 +594,7 @@ Rysunek nr \ref{fig.uz.2} zawiera histogram oraz wykres rozrzutu z podziałem na
 <!-- od wyników dla najgorszej cechy. -->
 <!-- \end{itemize} -->
 
-W Tabeli nr \ref{tab.zgod.1} przedstawione zostały współczynniki zgodności dla zmiennej \textbf{Petal.Width}, która charakteryzuje się najlepszą zdolnościa dyskryminacyjną.
+W Tabeli nr \ref{tab.zgod.1} przedstawione zostały współczynniki zgodności dla zmiennej \textbf{Petal.Width}, która charakteryzuje się najlepszą zdolnością dyskryminacyjną.
 
 ``` {r wsp_zgodn_PW, echo=FALSE, results='asis'}
 # tworzenie tabeli wspolczynnikow zgodnosci dla zmiennej Petal.Width
@@ -613,7 +613,7 @@ print(tabela_wsp_PW, type="latex", table.placement = "H", comment=FALSE)
 ```
 
 
-W Tabeli nr \ref{tab.zgod.2} przedstawione zostały współczynniki zgodności dla zmiennej \textbf{Sepal.Width}, która charakteryzuje się najgorszą zdolnościa dyskryminacyjną.
+W Tabeli nr \ref{tab.zgod.2} przedstawione zostały współczynniki zgodności dla zmiennej \textbf{Sepal.Width}, która charakteryzuje się najgorszą zdolnością dyskryminacyjną.
 
 ``` {r wsp_zgodn_SW, echo=FALSE, results='asis'}
 # tworzenie tabeli wspolczynnikow zgodnosci dla zmiennej Sepal.Width
@@ -677,7 +677,7 @@ Dane obejmują `r nrow(dane.2)` obserwacji opisanych za pomocą `r ncol(dane.2)`
 \item \textbf{Safety} (numeric; zakres: 0-10) - ocena w skali 0-10 bezpieczeństwa w danym mieście
 \item \textbf{Healthcare} (numeric; zakres: 0-10) - ocena w skali 0-10 opieki zdrowotnej
 \item \textbf{Education} (numeric; zakres: 0-10) - ocena w skali 0-10 poziomu edukacji
-\item \textbf{Enviromental.Quality} (numeric; zakres: 0-10) - ocena w skali 0-10 jakości środowiska
+\item \textbf{Environmental.Quality} (numeric; zakres: 0-10) - ocena w skali 0-10 jakości środowiska
 \item \textbf{Economy} (numeric; zakres: 0-10) - ocena w skali 0-10 ekonomii danego miasta
 \item \textbf{Taxation} (numeric; zakres: 0-10) - ocena w skali 0-10 systemu podatkowego
 \item \textbf{Internet.Access} (numeric; zakres: 0-10) - ocena w skali 0-10 dostępności internetu
@@ -734,7 +734,7 @@ niet_kod_2 <- xtable(t(niet_wart_il_2),
 
 print(niet_kod_2, table.placement = "H",comment=FALSE, scalebox=1.12)
 ```
-Wniosek: Dla wszystkich trzech zmiennych jakościowych liczba wartości przyjmowanych przez daną cechę pokrywa się z liczbą jej poziomów, zatem możemy wnioskować, że nie występują żadne nietypowane kodowania wartości brakujących. Dla zmiennych ilościowych ich wskaźniki sumaryczne (Tabela nr \ref{tab_niet_kod_2}) również nie wskazują na występowanie jakichś niestandardowych kodowań - wszystkie wartości mieszczą się w założonym zakresie teoretycznym 0-10.
+Wniosek: Dla wszystkich trzech zmiennych jakościowych liczba wartości przyjmowanych przez daną cechę pokrywa się z liczbą jej poziomów, zatem możemy wnioskować, że nie występują żadne nietypowe kodowania wartości brakujących. Dla zmiennych ilościowych ich wskaźniki sumaryczne (Tabela nr \ref{tab_niet_kod_2}) również nie wskazują na występowanie jakichś niestandardowych kodowań - wszystkie wartości mieszczą się w założonym zakresie teoretycznym 0-10.
 \newpage
 \vspace{0.3cm}
 
@@ -1098,7 +1098,7 @@ attach(dane3)
 # str(dane3)
 ```
 
-Dane *titanic_train* pochodzą z pakietu bazowego R - pakietu *titanic*.
+Dane *titanic_train* pochodzą z pakietu *titanic*.
 Zbiór danych zawiera wybrane charakterystyki opisujące pasażerów Titanica (w tym m.in. takie zmienne jak: wiek, płeć, miejsce rozpoczęcia podróży czy klasa pasażerska) wraz z informacją czy dana osoba przeżyła katastrofę (zmienna Survived).
 
  
@@ -1358,4 +1358,4 @@ par(mfrow = c(1, 1))
 
 Na podstawie Rysunku \ref{fig:rozrzut.mdsk2.podzial} możemy zauważyć, że płeć była jednym z głównych czynników determinujących przeżywalność pasażerów. Kobiety grupują się po lewej stronie wykresu, co w zdecydowanej większości pokrywa się z osobami ocalałymi, zaś mężczyźni skupiają się po prawej stronie, gdzie dominują osoby, które zginęły. 
 Kolejną analizowaną cechą jest klasa biletu pasażera. Osoby podróżujące w trzeciej klasie miały najmniejsze szanse na przeżycie, zaś te w pierwszej - największe. Wyższa klasa biletu wiąże się z przesunięciem obserwacji w kierunku lewej strony osi *MDS1*. Wśród kobiet, które jednak nie ocalały, zdecydowanie dominują te, które podróżowały w 3. klasie. Jest to zatem ten czynnik, który odpowiada za podgrupę widoczną w górnej części lewego pasma na wykresie przeżywalności. Zauważalne są jednak pojedyncze obserwacje nietypowe, takie jak kobiety z 1. klasy, które zginęły.
-Redukcja wymiaru MDS z wykorzystaniem odległości Gowera pozwoliła nam więc zauważyć, że to zmienne **Sex** oraz **PClass** w dużym stopniu determinowały przeżywalność pasażera.
+Redukcja wymiaru MDS z wykorzystaniem odległości Gowera pozwoliła nam więc zauważyć, że to zmienne **Sex** oraz **Pclass** w dużym stopniu determinowały przeżywalność pasażera.
