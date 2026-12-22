@@ -35,6 +35,6 @@ Skuteczność klasyfikatorów oceniono za pomocą:
 - metody bootstrap,
 - schematu bootstrap .632+.
 
-## Narzędzia 
+## Narzędzia i technologie
 - R
 - R Markdown
