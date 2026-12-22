@@ -208,7 +208,7 @@ axis(2, at=1:3, labels=c("setosa", "versicolor", "virginica"))
 legend("bottomright", legend=c("setosa", "versicolor", "virginica"), col=kolory, pch=16)
 ```
 
-Na podstawie wyników z macierzy pomyłek dla zbioru treningowego (Tabela \ref{tab.pomylek.test1}) oraz Rysunku \ref{fig.test.iris}, widzimy, że model ponownie bardzo dobrze radzi sobie z klasyfikacją irysów z gatunku setosa, jednak dla gatunków versicolor i virginica zachodzi częściowe maskowanie się klas. 
+Na podstawie wyników z macierzy pomyłek dla zbioru testowego (Tabela \ref{tab.pomylek.test1}) oraz Rysunku \ref{fig.test.iris}, widzimy, że model ponownie bardzo dobrze radzi sobie z klasyfikacją irysów z gatunku setosa, jednak dla gatunków versicolor i virginica zachodzi częściowe maskowanie się klas. 
 Skuteczność modelu dla danych testowych wynosi `r round(100*accuracy.test, 2)`% (błąd równy `r round(100*(1-accuracy.test), 2)`%). 
 
 \vspace{0.5cm}
@@ -350,7 +350,7 @@ Należy m.in. ustalić:
 
 -->
 
-Dane *Glass* pochodzą z pakietu *mlbench*. Zbiór tych danych zawiera informacje o składzie chemicznym różnych rodzajów szkła. Dane te zostały uzyskane na podstawie kryminalistycznych badań powypadkowych. Został on udostępniony przez Friendricha Leischa pod koniec lat 90. XX wieku.
+Dane *Glass* pochodzą z pakietu *mlbench*. Zbiór tych danych zawiera informacje o składzie chemicznym różnych rodzajów szkła. Dane te zostały uzyskane na podstawie kryminalistycznych badań powypadkowych. Został on udostępniony przez Friedricha Leischa pod koniec lat 90. XX wieku.
 
 Wczytujemy i dołączamy dane *Glass* z pakietu *mlbench*.
 ```{r wczytanie_danych, echo = FALSE}
@@ -396,7 +396,7 @@ czego_duplikat <- dane.2[RI==zduplikowany$RI & Na==zduplikowany$Na & Mg==zduplik
 numer <- rownames(czego_duplikat)
 ```
 
-Zbiór danych *Glass* nie posiada żadnych braków danych. Występują natomiast dane zduplikowane, tj. wiersz nr `r gdzie` jest duplikatem wiersza nr `r numer`. Obecność jednego duplikatu w zbiorze nie zaburzy znacząco naszych obliczeń, dlatego nie bedziemy go usuwać.
+Zbiór danych *Glass* nie posiada żadnych braków danych. Występują natomiast dane zduplikowane, tj. wiersz nr `r gdzie` jest duplikatem wiersza nr `r numer`. Obecność jednego duplikatu w zbiorze nie zaburzy znacząco naszych obliczeń, dlatego nie będziemy go usuwać.
 
 Dane *Glass* nie posiadają żadnych nietypowych kodowań. W Tabeli \ref{tab.niet.1} przedstawione są poziomy i wartości unikalne dla zmiennej \textbf{Type}. Wynika z niej, że zmienna ta nie posiada żadnych niestandardowych kodowań wartości brakujących, ponieważ liczba jej poziomów pokrywa się z listą przyjmowanych przez nią wartości.  
 
@@ -886,7 +886,7 @@ tabela_bledow <- xtable(df_bledy,
 print(tabela_bledow, type="latex", table.placement = "H", comment = FALSE, include.rownames = TRUE)
 ```
 
-Dla każdej z testowanych metod klasyfikacji zbiór uczący charakteryzuje się lepszym dopasowaniem obserwacji do klas niż zbiór testowy. Metodą, która osiągnęła najlepszą skuteczność, jest metoda drzew klasyfikacyjnych. Świadczy o tym niska różnica pomiędzy błędem na zbiorze uczącym a na zbiorze testowym, wynosząca `r round(abs(error.rate.learning-error.rate.test)*100, 3)` punktów procentowych oraz najniższy uzyskany na zbiorze testowym błąd klasyfikacyjny. Różnice dla pozostałych metod oscylują między około 7, a 20 punktami procentowymi. Niższe błędy klasyfikacyjne dla zbioru uczącego uzyskaliśmy tylko dla dla metody $k$-najbliższych sąsiadów. Naiwny klasyfikator bayesowski nie poradził sobie dobrze z tym zbiorem danych. Dla jego klasycznej wersji uzyskaliśmy najwyższe błędy. Stało się tak ze względu na to, że zakłada on niezależność cech, podczas gdy dla tego zbioru mamy prawdopodobnie do czynienia z silnymi korelacjami pomiędzy składnikami chemicznymi szkła. Dla wersji uwzględniającej jądrową estymację gęstości możemy wnioskować, że doszło do przeuczenia modelu ze względu na wysoką różnicę pomiędzy błędami uzyskanymi na zbiorze treningowym i testowym, wynoszącą dokładnie `r round(abs(blad.nb.kernel_learning-blad.nb.kernel_test)*100, 3)` punktów procentowych.
+Dla każdej z testowanych metod klasyfikacji zbiór uczący charakteryzuje się lepszym dopasowaniem obserwacji do klas niż zbiór testowy. Metodą, która osiągnęła najlepszą skuteczność, jest metoda drzew klasyfikacyjnych. Świadczy o tym niska różnica pomiędzy błędem na zbiorze uczącym a na zbiorze testowym, wynosząca `r round(abs(error.rate.learning-error.rate.test)*100, 3)` punktów procentowych oraz najniższy uzyskany na zbiorze testowym błąd klasyfikacyjny. Różnice dla pozostałych metod oscylują między około 7, a 20 punktami procentowymi. Niższe błędy klasyfikacyjne dla zbioru uczącego uzyskaliśmy tylko dla metody $k$-najbliższych sąsiadów. Naiwny klasyfikator bayesowski nie poradził sobie dobrze z tym zbiorem danych. Dla jego klasycznej wersji uzyskaliśmy najwyższe błędy. Stało się tak ze względu na to, że zakłada on niezależność cech, podczas gdy dla tego zbioru mamy prawdopodobnie do czynienia z silnymi korelacjami pomiędzy składnikami chemicznymi szkła. Dla wersji uwzględniającej jądrową estymację gęstości możemy wnioskować, że doszło do przeuczenia modelu ze względu na wysoką różnicę pomiędzy błędami uzyskanymi na zbiorze treningowym i testowym, wynoszącą dokładnie `r round(abs(blad.nb.kernel_learning-blad.nb.kernel_test)*100, 3)` punktów procentowych.
 
 
 Skupmy się teraz na porównaniu tych metod w oparciu o bardziej skomplikowane schematy oceny dokładności, tj. schemat walidacji krzyżowej, bootstrap oraz bootstrap $.632+$.
@@ -1019,7 +1019,7 @@ tabela_bledow_zaaw <- xtable(ramka_bledow,
 print(tabela_bledow_zaaw, type="latex", table.placement = "H", comment = FALSE, include.rownames = TRUE)
 ```
 
-Otrzymane wyniki reprezentują uśredniony błąd klasyfikacji na próbach testowych dla rozważanych algorytmów przy użyciu zaawansowanych metod estymacji. Dla walidacji krzyżowej wybraliśmy podział na 10 podzbiorów, a dla obu wersji bootstrapu wybraliśmy 50-krotne losowanie zbioru uczącego. Z Tabeli \ref{tab.bl.zaaw} wynika, że dla różnych schematów otrzymaliśmy nieco inne wyniki, tzn. dla walidacji krzyżowej najniższe błędy osiągnęliśmy dla drzew klasyfikacyjnych (przy zachowaniu domyślnych parametrów). Klasyczny bootstrap uzyskał niemal takie same wyniki dla metody drzew klasyfikacyjnych oraz dla metody $k$-NN dla funkcji *knn()* (przy $k = 5$). Zaawansowany bootstrap zaś najmniejsze błędy również uzyskał dla drzew klasyfikacyjnych. Ogólnie najniższe wartości błędów osiągnęliśmy przy użyciu schematu bootstrap $.632+$. Dla drzew klasyfikacyjnych błąd ten wyniósł `r round(cboot_tree, 3)`, co jest wartością bardzo zbliżoną do najniższego błędu testowego uzyskanego przy pojedynczym. Sugeruje to, że w analizowanym przypadku wariant $.632+$ najtrafniej oceniał rzeczywistą zdolność generalizacyjną modeli, skutecznie korygując pesymistyczne obciążenie standardowego bootstrapu. Techniki wielokrotnego próbkowania "wygładziły" błędy, stabilizując je dla najlepszych modeli ($k$-NN oraz drzewa) na poziomie około 0.29-0.37. Dla zaawansowanych schematów oceny dokładności najskuteczniejszymi metodami okazały się więc drzewa klasyfikacyjne oraz metoda $k$-najbliższych sąsiadów, analogicznie jak dla pojedynczego podziału na zbiór uczący i testowy. Kluczowa różnica polega jednak na stabilności i wiarygodności oceny - zaawansowane schematy uśredniają wyniki z wielu prób, eliminując ryzyko wyciągnięcia błędnych wniosków na podstawie pojedynczego, przypadkowo fortunnego bądź niefortunnego podziału danych.
+Otrzymane wyniki reprezentują uśredniony błąd klasyfikacji na próbach testowych dla rozważanych algorytmów przy użyciu zaawansowanych metod estymacji. Dla walidacji krzyżowej wybraliśmy podział na 10 podzbiorów, a dla obu wersji bootstrapu wybraliśmy 50-krotne losowanie zbioru uczącego. Z Tabeli \ref{tab.bl.zaaw} wynika, że dla różnych schematów otrzymaliśmy nieco inne wyniki, tzn. dla walidacji krzyżowej najniższe błędy osiągnęliśmy dla drzew klasyfikacyjnych (przy zachowaniu domyślnych parametrów). Klasyczny bootstrap uzyskał niemal takie same wyniki dla metody drzew klasyfikacyjnych oraz dla metody $k$-NN dla funkcji *knn()* (przy $k = 5$). Zaawansowany bootstrap zaś najmniejsze błędy również uzyskał dla drzew klasyfikacyjnych. Ogólnie najniższe wartości błędów osiągnęliśmy przy użyciu schematu bootstrap $.632+$. Dla drzew klasyfikacyjnych błąd ten wyniósł `r round(cboot_tree, 3)`, co jest wartością bardzo zbliżoną do najniższego błędu testowego uzyskanego przy pojedynczym podziale. Sugeruje to, że w analizowanym przypadku wariant $.632+$ najtrafniej oceniał rzeczywistą zdolność generalizacyjną modeli, skutecznie korygując pesymistyczne obciążenie standardowego bootstrapu. Techniki wielokrotnego próbkowania "wygładziły" błędy, stabilizując je dla najlepszych modeli ($k$-NN oraz drzewa) na poziomie około 0.29-0.37. Dla zaawansowanych schematów oceny dokładności najskuteczniejszymi metodami okazały się więc drzewa klasyfikacyjne oraz metoda $k$-najbliższych sąsiadów, analogicznie jak dla pojedynczego podziału na zbiór uczący i testowy. Kluczowa różnica polega jednak na stabilności i wiarygodności oceny - zaawansowane schematy uśredniają wyniki z wielu prób, eliminując ryzyko wyciągnięcia błędnych wniosków na podstawie pojedynczego, przypadkowo fortunnego bądź niefortunnego podziału danych.
  
 \vspace{0.5cm}
 
@@ -1104,7 +1104,7 @@ Teraz na podstawie wniosków z podpunktu c) rozważmy 3 kombinacje podzbiorów:
 \item zawierający 5 zmiennych o najlepszej zdolności dyskryminacyjnej: \textbf{Mg}, \textbf{Al}, \textbf{Na}, \textbf{K}, \textbf{Ba}, 
 \item zawierający 3 zmienne o najlepszej zdolności dyskryminacyjnej: \textbf{Mg}, \textbf{Al}, \textbf{Ba}.
 \end{enumerate}
-```{r ipredknn.naj.zm, echo=FALSE, fig.height=5, out.width='100%', fig.cap="Wpływ liczby sąsiadów na bląd metody k-NN dla różnych podzbiorów cech \\label{fig.sasiedzi.cechy}"}
+```{r ipredknn.naj.zm, echo=FALSE, fig.height=5, out.width='100%', fig.cap="Wpływ liczby sąsiadów na błąd metody k-NN dla różnych podzbiorów cech \\label{fig.sasiedzi.cechy}"}
 # zmieniamy formuły modelu
 # Model 2: 5 najlepszych cech
 naj.zm <- Type ~ Mg + Al + Na + K + Ba
