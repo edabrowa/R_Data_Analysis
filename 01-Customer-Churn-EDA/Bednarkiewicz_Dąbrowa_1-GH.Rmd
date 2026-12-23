@@ -79,7 +79,7 @@ Poszczególne cechy to
 \item \textbf{MultipleLines} (factor; 3 poziomy: No/No phone service/Yes) - informacja czy klient posiada wiele linii
 \item \textbf{InternetService} (factor; 3 poziomy: DSL/Fiber optic/ No) - dostawca usług internetowych klienta
 \item \textbf{OnlineSecurity} (factor; 3 poziomy: No/No internet service/Yes) - informacja czy klient posiada ochronę w internecie
-\item \textbf{OnlineBackup} (factor; 3 poziomy: No/No intenet service/Yes) - informacja czy klient posiada zapasową kopię online
+\item \textbf{OnlineBackup} (factor; 3 poziomy: No/No internet service/Yes) - informacja czy klient posiada zapasową kopię online
 \item \textbf{DeviceProtection} (factor; 3 poziomy: No/No internet service/Yes) - informacja czy klient posiada ochronę urządzenia
 \item \textbf{TechSupport} (factor; 3 poziomy: No/No internet service/Yes) -  informacja czy klient posiada serwis techniczny
 \item \textbf{StreamingTV} (factor; 3 poziomy: No/No internet service/Yes) - informacja czy klient posiada telewizję strumieniową
@@ -270,7 +270,7 @@ df2 <- matrix(c(sd(MonthlyCharges),
                 IQR(MonthlyCharges),
                 max(MonthlyCharges)-min(MonthlyCharges)),
               nrow=1, ncol=3)
-colnames(df2) <- c("odchylenie standardowe", "rozstęp miedzykwartylowy", "rozstęp")
+colnames(df2) <- c("odchylenie standardowe", "rozstęp międzykwartylowy", "rozstęp")
 rownames(df2) <- c("MonthlyCharges")
 tab2 <- xtable(df2,
                caption=paste0("Miary rozproszenia dla zmiennej ","MonthlyCharges"),
@@ -293,7 +293,7 @@ tab3 <- xtable(df3,
 print(tab3, table.placement = "H",comment=FALSE)
 ```
 
-Na podstawie wyników z Tabel \ref{tab:tab1}, \ref{tab:tab2}, \ref{tab:tab3} średnia miesięcznych opłat wynosi `r round(df1[4], 2)`, natomiast mediana jest od niej wyższa i wynosi `r round(df1[3], 2)`, co sugeruje występowanie asymetrii lewostronnej. Potwierdza to współczynnik skośności równy `r round(df3[1],2)`. Oznacza to, że większosć klietów wnosi wyższe opłaty niż wynosi wartość średnia. Opłaty są bardzo zróżnicowane, świadczy o tym odchylenie standardowe wynoszące aż `r round(df2[1],2)` oraz szeroki rozstęp równy `r df2[3]`. Połowa klientów płaci kwoty w przedziale od `r round(df1[2],2)` do `r round(df1[5],2)`, czyli rozstęp międzykwartylowy jest szeroki i wynosi `r round(df2[2],2)`. Ujemna kurtoza równa `r round(df3[2],2)` sugeruje, że rozkład jest płaski.
+Na podstawie wyników z Tabel \ref{tab:tab1}, \ref{tab:tab2}, \ref{tab:tab3} średnia miesięcznych opłat wynosi `r round(df1[4], 2)`, natomiast mediana jest od niej wyższa i wynosi `r round(df1[3], 2)`, co sugeruje występowanie asymetrii lewostronnej. Potwierdza to współczynnik skośności równy `r round(df3[1],2)`. Oznacza to, że większość klietów wnosi wyższe opłaty niż wynosi wartość średnia. Opłaty są bardzo zróżnicowane, świadczy o tym odchylenie standardowe wynoszące aż `r round(df2[1],2)` oraz szeroki rozstęp równy `r df2[3]`. Połowa klientów płaci kwoty w przedziale od `r round(df1[2],2)` do `r round(df1[5],2)`, czyli rozstęp międzykwartylowy jest szeroki i wynosi `r round(df2[2],2)`. Ujemna kurtoza równa `r round(df3[2],2)` sugeruje, że rozkład jest płaski.
 
 
 
@@ -321,7 +321,7 @@ df2 <- matrix(c(sd( tenure),
                 IQR( tenure),
                 max( tenure)-min( tenure)),
               nrow=1, ncol=3)
-colnames(df2) <- c("odchylenie standardowe", "rozstęp miedzykwartylowy", "rozstęp")
+colnames(df2) <- c("odchylenie standardowe", "rozstęp międzykwartylowy", "rozstęp")
 rownames(df2) <- c("tenure")
 tab2 <- xtable(df2,
                caption=paste0("Miary rozproszenia dla zmiennej"," tenure"),
@@ -371,7 +371,7 @@ df2 <- matrix(c(sd( TotalCharges),
                 IQR( TotalCharges),
                 max( TotalCharges)-min( TotalCharges)),
               nrow=1, ncol=3)
-colnames(df2) <- c("odchylenie standardowe", "rozstęp miedzykwartylowy", "rozstęp")
+colnames(df2) <- c("odchylenie standardowe", "rozstęp międzykwartylowy", "rozstęp")
 rownames(df2) <- c("TotalCharges")
 tab2 <- xtable(df2,
                caption=paste0("Miary rozproszenia dla zmiennej"," TotalCharges"),
@@ -648,7 +648,7 @@ pairs(cbind(tenure, MonthlyCharges, TotalCharges),
 
 \newpage
 
-Na podstawie danych z Tabeli \ref{tab:mac.kor} współczynnik korelacji pomiędzy zmienną \textbf{tenure} a \textbf{TotalCharges} wynosi aż `r round(macierz.kor["tenure","TotalCharges"],2)`, co oznacza silną zależność liniową. Wraz ze stażem klienta rośnie łączna suma dokonanych przez niego wpłat. Istotną zależność widzimy również pomiędzy \textbf{MonthlyCharges} a \textbf{TotalCharges} (wspołczynnik korelacji równy `r round(macierz.kor["MonthlyCharges","TotalCharges"],2)`). Zjawisko to wydaje się być oczekiwane, im wyższe opłaty miesięczne, tym większa suma łącznie wszystkich wpłat. Między \textbf{tenure} a \textbf{MonthlyCharges} korelacja jest niska i wynosi `r round(macierz.kor["tenure","MonthlyCharges"],2)`, co wskazuje na brak wyraźnej liniowej zależności między stażem klienta a jego miesięcznymi opłatami. Opisane zależności można zaobserwować na rysunku \ref{fig:rozrzut}.
+Na podstawie danych z Tabeli \ref{tab:mac.kor} współczynnik korelacji pomiędzy zmienną \textbf{tenure} a \textbf{TotalCharges} wynosi aż `r round(macierz.kor["tenure","TotalCharges"],2)`, co oznacza silną zależność liniową. Wraz ze stażem klienta rośnie łączna suma dokonanych przez niego wpłat. Istotną zależność widzimy również pomiędzy \textbf{MonthlyCharges} a \textbf{TotalCharges} (współczynnik korelacji równy `r round(macierz.kor["MonthlyCharges","TotalCharges"],2)`). Zjawisko to wydaje się być oczekiwane, im wyższe opłaty miesięczne, tym większa suma łącznie wszystkich wpłat. Między \textbf{tenure} a \textbf{MonthlyCharges} korelacja jest niska i wynosi `r round(macierz.kor["tenure","MonthlyCharges"],2)`, co wskazuje na brak wyraźnej liniowej zależności między stażem klienta a jego miesięcznymi opłatami. Opisane zależności można zaobserwować na rysunku \ref{fig:rozrzut}.
 
 
 \vspace{0.5cm}
@@ -668,7 +668,7 @@ Szeroki rozstęp równy `r sprintf("%.2f", max(MonthlyCharges)-min(MonthlyCharge
 Staż klientów jest zróżnicowany, mamy klientów nowych oraz bardzo lojalnych, których staż sięga aż `r round(max(tenure),2)` miesięcy.
 
 * Zmienna **TotalCharges** przyjmuje wartości w zakresie od `r sprintf("%.2f",min(TotalCharges))` do `r sprintf("%.2f",max(TotalCharges))` USD.\newline
-Duży rozstęp równy `r sprintf("%.2f",max(TotalCharges)-min(TotalCharges))` USD wynika z różnic w stażu klientów oraz zależności pomiędzy stażem a lącznymi wniesionymi opłatami.
+Duży rozstęp równy `r sprintf("%.2f",max(TotalCharges)-min(TotalCharges))` USD wynika z różnic w stażu klientów oraz zależności pomiędzy stażem a łącznymi wniesionymi opłatami.
       
      
 **(2) W przypadku zmiennych ilościowych: ** \newline 
@@ -678,7 +678,7 @@ Duży rozstęp równy `r sprintf("%.2f",max(TotalCharges)-min(TotalCharges))` US
   
 **ii. Które cechy charakteryzują się największą zmiennością?**\newline 
 
-Podstawowe wskaźniki sumaryczne oraz wartości współczynnika zmienności dla danych zmiennych przestawiono w Tabeli \ref{tab:zmiennosc}.
+Podstawowe wskaźniki sumaryczne oraz wartości współczynnika zmienności dla danych zmiennych przedstawiono w Tabeli \ref{tab:zmiennosc}.
 
 ```{r, wyniki, results='asis', echo=FALSE}
 
@@ -1037,7 +1037,7 @@ boxplot(TotalCharges~Churn, main="Wykres pudełkowy dla TotalCharges - podział 
 d_t_lojal <- density(tenure.lojalni)
 d_t_odesz <- density(tenure.odeszli)
 max_t_y <- max(d_t_lojal$y, d_t_odesz$y)
-plot(d_t_lojal, col="royalblue", lwd=2, main="Porównanie gęstości empirycznych dla tenure", ylim=c(0, max_t_y*1.1))
+plot(d_t_lojal, col="royalblue", lwd=2, main="Porównanie gęstości empirycznych dla tenure", ylim=c(0, max_t_y*1.1), xlab = paste0("N = ", d_t_lojal$n + d_t_odesz$n))
 lines(d_t_odesz, col="darkviolet", lwd=2)
 legend(x = "topright", legend=c('Odeszli','Lojalni'), fill=c("darkviolet","royalblue"))
 
@@ -1045,7 +1045,7 @@ legend(x = "topright", legend=c('Odeszli','Lojalni'), fill=c("darkviolet","royal
 d_MC_lojal <- density(MonthlyCharges.lojalni)
 d_MC_odesz <- density(MonthlyCharges.odeszli)
 max_MC_y <- max(d_MC_lojal$y, d_MC_odesz$y)
-plot(d_MC_lojal, col="royalblue", lwd=2, main="Porównanie gęstości empirycznych dla \nMonthlyCharges", ylim=c(0, max_MC_y*1.1))
+plot(d_MC_lojal, col="royalblue", lwd=2, main="Porównanie gęstości empirycznych dla \nMonthlyCharges", ylim=c(0, max_MC_y*1.1), xlab = paste0("N = ", d_MC_lojal$n + d_MC_odesz$n))
 lines(d_MC_odesz, col="darkviolet", lwd=2)
 legend(x = "topright", legend=c('Odeszli','Lojalni'), fill=c("darkviolet","royalblue"))
 
@@ -1053,14 +1053,23 @@ legend(x = "topright", legend=c('Odeszli','Lojalni'), fill=c("darkviolet","royal
 d_TC_lojal <- density(TotalCharges.lojalni)
 d_TC_odesz <- density(TotalCharges.odeszli)
 max_TC_y <- max(d_TC_lojal$y, d_TC_odesz$y)
-plot(d_TC_lojal, col="royalblue", lwd=2, main="Porównanie gęstości empirycznych dla TotalCharges", ylim=c(0, max_TC_y*1.1))
+plot(d_TC_lojal, col="royalblue", lwd=2, main="Porównanie gęstości empirycznych dla TotalCharges", ylim=c(0, max_TC_y*1.1), xlab = paste0("N = ", d_TC_lojal$n + d_TC_odesz$n))
 lines(d_TC_odesz, col="darkviolet", lwd=2)
 legend(x = "topright", legend=c('Odeszli','Lojalni'), fill=c("darkviolet","royalblue"))
 
 par(mfrow=c(1,1))
+
+
+# Próg górnego wąsa dla TotalCharges (Churn == "Yes")
+# prog_tc <- quantile(TotalCharges.odeszli, 0.75) + 1.5 * IQR(TotalCharges.odeszli)
+# 
+# out_tc <- dane.odeszli[TotalCharges.odeszli > prog_tc, ]
+# nrow(out_tc)                       # 109 obserwacji
+# summary(out_tc$tenure)             # min: 52, mediana: 65, max: 72
+# summary(out_tc$MonthlyCharges)     # min: 83.00, mediana: 105.00, max: 118.35
 ```
 
-Wykresy dla zmiennych ilościowych przedstawione na Rysunku \ref{fig:rozk_il_podz} potwierdzają nasze wczesniejsze przypuszczenia nt. rozkładów poszczególnych grup. Dla zmiennej \textbf{tenure} wykres gęstości oraz histogram dla klientów lojalnych, wykazują rozkład niemal symetryczny z lekkimi pikami na końcach. Potwierdzają one otrzymaną w Tabeli \ref{tab_t_3_konc} ujemną kurtozę (`r round(t_lojal_konc[1,2], 2)`) – dane nie koncentrują się wokół średniej. Histogram jak i wykres gęstości empirycznej dla klientów, którzy odeszli wyraźnie opada w prawo, co potwierdza silną asymetrię prawostronną (skośność `r round(t_odesz_konc[1,1], 2)`), zatem możemy wywnioskować, że większość osób rezygnuje na bardzo wczesnym etapie. Wykres pudełkowy uwydatnia znaczącą różnicę w medianach. Klienci lojalni mają znacznie wyższy "środek ciężkości" stażu niż ci, którzy odeszli. Przyjrzyjmy się teraz zmiennej \textbf{MonthlyCharges}. Wykresy gęstości i histogramy ujawniają cechę, której nie widać w tabelach – rozkład jest bimodalny. Mamy dużą grupę klientów z niskimi opłatami (ok. 20-25 USD) oraz drugą grupę z wysokimi (ok. 70-100 USD). U klientów, którzy odeszli, wykres gęstości jest wyraźniej przesunięty w stronę wyższych wartości. Potwierdza to wyższą średnią (`r round(wspol_sum_odesz["Mean"], 2)`) w porównaniu do lojalnych (`r round(wspol_sum_lojal["Mean"], 2)`) (dane z Tabeli \ref{tab_MC_3}). Zajmijmy się teraz zmienną \textbf{TotalCharges}. Wszystkie wykresy dla tej zmiennej zarówno dla lojalnych, jak i tych, co odeszli, wykazują silną asymetrię prawostronną. Długie "ogony" ciągnące się w stronę wysokich wartości potwierdzają dodatnią skośność (`r round(TC_lojal_konc[1,1], 2)` i `r round(TC_odesz_konc[1,1], 2)`). Na wykresie pudełkowym dla grupy nielojalnych widać liczne punkty powyżej górnego wąsa. Są to klienci, którzy pomimo krótkiego stażu (co wiemy z analizy tenure) wygenerowali bardzo wysokie koszty całkowite przed odejściem. Wykres gęstości dla tej samej grupy jest znacznie "smuklejszy" i wyższy przy niskich wartościach, co koresponduje z dodatnią kurtozą (`r round(TC_odesz_konc[1,2], 2)`) – oznacza to większą koncentrację wydatków w niższych przedziałach kwotowych w tej grupie.
+Wykresy dla zmiennych ilościowych przedstawione na Rysunku \ref{fig:rozk_il_podz} potwierdzają nasze wcześniejsze przypuszczenia nt. rozkładów poszczególnych grup. Dla zmiennej \textbf{tenure} wykres gęstości oraz histogram dla klientów lojalnych, wykazują rozkład niemal symetryczny z lekkimi pikami na końcach. Potwierdzają one otrzymaną w Tabeli \ref{tab_t_3_konc} ujemną kurtozę (`r round(t_lojal_konc[1,2], 2)`) – dane nie koncentrują się wokół średniej. Histogram jak i wykres gęstości empirycznej dla klientów, którzy odeszli wyraźnie opada w prawo, co potwierdza silną asymetrię prawostronną (skośność `r round(t_odesz_konc[1,1], 2)`), zatem możemy wywnioskować, że większość osób rezygnuje na bardzo wczesnym etapie. Wykres pudełkowy uwydatnia znaczącą różnicę w medianach. Klienci lojalni mają znacznie wyższy "środek ciężkości" stażu niż ci, którzy odeszli. Przyjrzyjmy się teraz zmiennej \textbf{MonthlyCharges}. Wykresy gęstości i histogramy ujawniają cechę, której nie widać w tabelach – rozkład jest bimodalny. Mamy dużą grupę klientów z niskimi opłatami (ok. 20-25 USD) oraz drugą grupę z wysokimi (ok. 70-100 USD). U klientów, którzy odeszli, wykres gęstości jest wyraźniej przesunięty w stronę wyższych wartości. Potwierdza to wyższą średnią (`r round(wspol_sum_odesz["Mean"], 2)`) w porównaniu do lojalnych (`r round(wspol_sum_lojal["Mean"], 2)`) (dane z Tabeli \ref{tab_MC_3}). Zajmijmy się teraz zmienną \textbf{TotalCharges}. Wszystkie wykresy dla tej zmiennej zarówno dla lojalnych, jak i tych, co odeszli, wykazują silną asymetrię prawostronną. Długie "ogony" ciągnące się w stronę wysokich wartości potwierdzają dodatnią skośność (`r round(TC_lojal_konc[1,1], 2)` i `r round(TC_odesz_konc[1,1], 2)`). Na wykresie pudełkowym dla grupy nielojalnych widać liczne punkty powyżej górnego wąsa. Są to klienci o dłuższym stażu, którzy wygenerowali bardzo wysokie koszty całkowite przed odejściem, ponieważ mieli wyższe koszty miesięczne. Wykres gęstości dla tej samej grupy jest znacznie "smuklejszy" i wyższy przy niskich wartościach, co koresponduje z dodatnią kurtozą (`r round(TC_odesz_konc[1,2], 2)`) – oznacza to większą koncentrację wydatków w niższych przedziałach kwotowych w tej grupie.
 
 \newpage
 
@@ -1178,7 +1187,7 @@ Podsumuj krótko wyniki uzyskane w etapach 1-3.\newline
 Jakie wnioski można wyciągnąć na podstawie przeprowadzonych analiz?
 **
 
-Na podstawie przeprowadzonych analiz możemy wyciągnąć kilka kluczowych wniosków. Większość klientów firmy korzysta z umów krótkoterminowych typu \textbf{Month-to-month}, co również potwierdza czas stażu klientów - większość z nich to osoby ze stażem w zakresie 0-5 miesięcy. Istnieje silna korelacja między długością stażu a całkowitymi wniesionymi opłatami, jednak nie zaobserwowano związku pomiędzy stażem (\textbf{tenure}) a wysokością miesięcznych opłat (\textbf{MonthlyCharges}). Najpopularniejszą usługą oferowaną przez firmę jest światłowód (\textbf{Fiber optic}), natomiast klienci rzadko decydują się na korzystanie z usług dodatkowych. Najczęściej wybieraną metodą płatności jest czek elektroniczny (\textbf{Electronic check}).
+Na podstawie przeprowadzonych analiz możemy wyciągnąć kilka kluczowych wniosków. Najliczniejszą grupą klientów firmy jest grupa osób korzystająca z umów krótkoterminowych typu \textbf{Month-to-month}, co również potwierdza czas stażu klientów - najwięcej z nich to osoby ze stażem w zakresie 0-5 miesięcy. Istnieje silna korelacja między długością stażu a całkowitymi wniesionymi opłatami, jednak nie zaobserwowano związku pomiędzy stażem (\textbf{tenure}) a wysokością miesięcznych opłat (\textbf{MonthlyCharges}). Najpopularniejszą usługą oferowaną przez firmę jest światłowód (\textbf{Fiber optic}), natomiast klienci rzadko decydują się na korzystanie z usług dodatkowych. Najczęściej wybieraną metodą płatności jest czek elektroniczny (\textbf{Electronic check}).
   
 \vspace{0.5cm}  
   
