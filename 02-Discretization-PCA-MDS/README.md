@@ -6,11 +6,11 @@ Głównym celem było porównanie skuteczności metod dyskretyzacji, określenie
 ## Zbiór danych
 W analizie wykorzystano trzy zbiory danych:
 - `iris` (pakiet `datasets`),
-- `Urban Area Scores` (dane z pliku uaScoresDataFrame.csv),
+- `City Quality of Life` (dane z pliku uaScoresDataFrame.csv),
 - `titanic_train` (pakiet `titanic`).
 
 Dane `iris` zawierają pomiary długości i szerokości działki kielicha oraz płatka dla trzech gatunków irysów (*setosa*, *versicolor* i *virginica*). 
-Dane `Urban Area Scores` zawierają wskaźniki opisujące jakość życia w wybranych miastach.
+Dane `City Quality of Life` zawierają wskaźniki opisujące jakość życia w wybranych miastach.
 Dane `titanic_train` zawierają wybrane charakterystyki opisujące pasażerów Titanica wraz z informacją o przeżyciu katastrofy.
 
 ## Zakres prac
